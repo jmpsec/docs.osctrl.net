@@ -32,7 +32,7 @@ USAGE:
    osctrl-mcp [global options]
 
 VERSION:
-   0.7.0
+   0.7.1
 
 GLOBAL OPTIONS:
    --api-url string                                                Base URL of osctrl-api, e.g. https://osctrl.example.com [$OSCTRL_API_URL]
@@ -116,8 +116,18 @@ The server is read-only by default. It reports itself to the client as `osctrl`.
 | `list_santa_machines` | Macs that sync Santa with osctrl: version, client mode, last sync, and whether their rules are up to date |
 | `list_santa_events` | Santa execution events, newest first, filtered by machine, decision (such as `BLOCK`) or file hash |
 | `get_santa_node_rules` | The rules and client mode that apply to one Mac after scope resolution |
+| `get_santa_config` | The Santa sync configuration of an environment. The sync token is never returned, only whether one is set |
+| `list_santa_mode_overrides` | Tag and node client mode overrides, with the expiry of temporary MONITOR mode |
+| `get_santa_report` | Ready for lockdown, top blocked binaries and team IDs, and coverage gaps over the last 1 to 30 days (default 14) |
+| `list_santa_file_access_events` | Violations of MDM-deployed file access rules, newest first, optionally for one machine |
+| `get_santa_binary` | What osctrl knows about one file by SHA-256: identity, counts, rules naming it and its cached risk verdict. It never runs a risk check, so no hash is sent to VirusTotal or a webhook |
+| `list_alert_rules` | Alert rules with their id, cooldown, grouping and digest window. Match patterns are left out |
+| `list_alert_silences` | Silences and maintenance windows: scope, owner, reason and status (`active`, `scheduled` or `expired`), live rows first |
+| `list_alert_acknowledgements` | Acknowledgements: who owns which rule's alerts, optionally per node or entity, and until when |
 
-The four Santa tools need admin permission on the environment, like the [Santa](/usage/santa/) page. They are always listed; where Santa is not enabled they return the API's "santa not enabled" error.
+The Santa tools need admin permission on the environment, like the [Santa](/usage/santa/) page (see also its [MCP tools](/usage/santa/#mcp-tools) list). The alert tools need the alert-admin role, or the read-only admin role for the three reads, like the [Alerts](/components/osctrl-frontend/#alerts) page. Each set is listed only where that feature is enabled: the hosted endpoint follows `service.santaEnabled` and `service.alertsEnabled`, and the binary reads `GET /api/v1/features` at start-up (if it cannot, it keeps both sets and each call returns the API's own answer).
+
+Alert channels and alert history are not exposed: channel configs hold webhook URLs and API keys, and history detail is log text from endpoints.
 
 Distributed queries are asynchronous. Results accumulate as nodes check in over seconds to minutes, so a small or empty result set means *not yet*, not *no matches*.
 
@@ -133,10 +143,24 @@ Passing `--allow-writes` additionally registers the mutating tools. They are opt
 | `tag_node` | Apply an existing tag to a node. Tags drive query targeting, so this changes which queries a node receives in future. Requires admin permission |
 | `create_santa_rule` | Create one Santa allow or block rule. Requires admin permission |
 | `delete_santa_rule` | Delete one Santa rule by id. Requires admin permission |
+| `set_santa_mode_override` | Set MONITOR or LOCKDOWN for a tag or a node; with `hours`, a temporary MONITOR override for a node. Requires admin permission |
+| `delete_santa_mode_override` | Delete one override by id; a temporary MONITOR override ends now. Requires admin permission |
+| `create_alert_silence` | Create an alert silence or maintenance window for a named scope and a bounded time. Requires the alert-admin role |
+| `delete_alert_silence` | Revoke a silence early by id. Requires the alert-admin role |
+| `acknowledge_alert` | Record that one rule's alerts are being handled and mute its repeats until a bounded expiry. Requires the alert-admin role |
+| `delete_alert_acknowledgement` | Clear an acknowledgement early by id. Requires the alert-admin role |
 
 `run_query` does real work on every targeted endpoint, so target as narrowly as the task allows and prefer reading an existing query's results over re-running it.
 
 `create_santa_rule` is narrower than the REST endpoint, because Santa rules decide what software runs on Macs: a scope is required (an `env` rule reaches every Mac in the environment, so it is never defaulted), CEL rules and custom URLs are not offered, and there is no update or bulk import, so each change is one audit line. With writes on, the server tells the model that a blocked binary's path, name or signer is never a reason to allow it.
+
+`set_santa_mode_override` goes through the same handler as the Santa page: with **Require a second admin** on, a MONITOR override is held for approval and the tool says it was not applied. Extending a temporary override is not offered.
+
+A silenced or acknowledged alert is a missed alert, so the alert write tools are narrower than the REST endpoints:
+
+* **A silence needs a scope.** `rule_id`, `environment`, `tag` (by name; add `environment` when the name exists in several), `node_uuid` or `entity` — or `all_alerts: true`, which cannot be combined with any of them.
+* **Every suppression ends within a week.** `duration_hours` (1 to 168) or an absolute end at most 168 hours ahead. The frontend and `osctrl-cli` accept longer windows.
+* **The owner is the token's user.** A suppression cannot be attributed to someone else.
 
 ## Fleet Data Is Untrusted
 

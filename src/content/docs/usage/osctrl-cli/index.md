@@ -29,6 +29,7 @@ COMMANDS:
    carve                              Commands for file carves
    check-api                          Checks API token
    check-db                           Checks DB connection
+   migrate                            Apply all pending database migrations (with --db)
    environment, env                   Commands for TLS environment
    login                              Login into API and generate JSON config file with token
    node                               Commands for nodes

@@ -23,7 +23,28 @@ It also exposes two newer operator-facing surfaces when enabled:
 * Optionally reads dashboard, node list, audit log, posture and vulnerability data from a [database read replica](/configuration/#read-replica).
 * `/api/v1/mcp` hosts the authenticated MCP endpoint when `mcp.enabled` is true, using the caller's normal token, permissions and audit trail.
 
+* `/api/v1/group-mappings` maps [IdP groups to roles and environment permissions](/usage/auth-providers/#access-from-idp-groups).
+* `/api/v1/carves/{env}/orphans` reports S3 carve objects that no carve references (report-only; see [osctrl-cli carve orphans](/usage/osctrl-cli/carve/#carve-orphans)).
+
 Access to every route is checked against the caller's [roles and per-environment tiers](/usage/rbac/).
+
+## Probes
+
+Two unauthenticated routes for orchestrators such as Kubernetes:
+
+| Route | 200 when | Otherwise |
+| --- | --- | --- |
+| `GET /livez` | The process can serve HTTP. It doesn't touch the database or Redis. | — |
+| `GET /readyz` | The database answers a ping, the [database health check](/configuration/#service-configuration) (when enabled) doesn't report it degraded, and Redis answers a ping. Each check times out after 2 seconds. | `503 unavailable` |
+
+Use `/livez` for liveness so a database or Redis outage doesn't restart every replica, and `/readyz` for readiness so a replica that can't serve leaves the load balancer. osctrl-tls has no probe routes.
+
+## Background work
+
+* **Migrations.** At startup, before serving, osctrl-api applies pending [database migrations](/configuration/#schema-migrations) and exits if one fails.
+* **Data retention.** Once at startup and then daily, it prunes completed carves, Santa events, completed query metadata and inactive console and file-explorer sessions as set by the [retention settings](/configuration/#data-retention). All but Santa events default to keeping data forever.
+* **Rate limits.** Login, pre-auth and service-config apply limits are [shared through Redis](/configuration/#rate-limits-configuration) across replicas.
+* **Observability.** Optional [Prometheus metrics](/components/metrics/#osctrl-api-metrics) on a separate listener (port `9091` by default) and OpenTelemetry tracing.
 
 ## Request limits
 

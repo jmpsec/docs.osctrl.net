@@ -22,6 +22,8 @@ Each **environment** implements handlers to manage the following actions:
 * Run on-demand queries in enrolled nodes and collect results,
 * Perform file carving operations in enrolled nodes.
 
+At startup osctrl-tls applies pending [database migrations](/configuration/#schema-migrations) and exits if one fails. When logs are stored in the database, it prunes status, result and on-demand query rows older than [`log_retention_days`](/configuration/#data-retention) (off by default, settable per environment) once at startup and then daily. Enrollment and osctrld [rate limits](/configuration/#rate-limits-configuration) are shared through Redis across replicas.
+
 osctrl-tls can send its alert rule node scans and osctrld Prometheus gauges to a [database read replica](/configuration/#read-replica); the osquery and osctrld request paths stay on the primary.
 
 Inside **osctrl** there can be *many* environments, like a typical environment where you have corporate and production systems. Then you would have one environment for corp, and another one for prod. The reasoning is, if you may need to distribute different configurations to the enrolled nodes, then you should use different environments.

@@ -14,6 +14,8 @@ The osctrl-mcp component is the Model Context Protocol bridge for **osctrl**. It
 
 Use it when you want an assistant to help with operator workflows: finding nodes, inspecting environment state, checking posture signals, preparing queries, or summarizing what is happening across the fleet. The component should be treated like any other privileged integration: give it narrowly scoped credentials, and register it only with MCP clients you trust.
 
+The tools cover environments, nodes, the osquery schema, distributed queries, Santa (rules, machines, events, file access events, configuration, mode overrides, reports and binaries) and alerts (rules, silences and acknowledgements). Santa and alert tools are listed only where those features are enabled; alert channels and history are not exposed.
+
 Current osctrl supports MCP in two shapes: a stdio `osctrl-mcp` binary launched by a local MCP client, and an optional `/api/v1/mcp` endpoint hosted by `osctrl-api` when `mcp.enabled` is true.
 
 ## How It Fits

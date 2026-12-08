@@ -9,7 +9,7 @@ info:
     url: https://github.com/jmpsec/osctrl/blob/master/LICENSE
   termsOfService: https://github.com/jmpsec/osctrl
   title: osctrl API
-  version: 0.7.0
+  version: 0.7.1
 paths:
   /:
     get:
@@ -72,6 +72,182 @@ paths:
       summary: API root liveness check
       tags:
         - system
+  /api/v1/alerts/acknowledgements:
+    get:
+      parameters:
+        - description: Environment ID; omit to list all
+          in: query
+          name: env
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/handlers.alertAcknowledgementDTO"
+                type: array
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "503":
+          description: Alerts disabled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+      security:
+        - ApiKeyAuth: []
+      summary: List alert acknowledgements
+      tags:
+        - alerts
+    post:
+      description: Records operator ownership of one rule (optionally narrowed by
+        node/entity) and suppresses repeat notifications until expires_at.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/types.AlertAcknowledgementCreateRequest"
+        description: Request body
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/handlers.alertAcknowledgementDTO"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "503":
+          description: Alerts disabled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+      security:
+        - ApiKeyAuth: []
+      summary: Acknowledge an alert
+      tags:
+        - alerts
+  "/api/v1/alerts/acknowledgements/{id}":
+    delete:
+      description: Soft-deletes the acknowledgement, keeping the row for audit.
+      parameters:
+        - description: Acknowledgement ID
+          in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiGenericResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "503":
+          description: Alerts disabled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+      security:
+        - ApiKeyAuth: []
+      summary: Clear an alert acknowledgement
+      tags:
+        - alerts
+    get:
+      parameters:
+        - description: Acknowledgement ID
+          in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/handlers.alertAcknowledgementDTO"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "503":
+          description: Alerts disabled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+      security:
+        - ApiKeyAuth: []
+      summary: Get one alert acknowledgement
+      tags:
+        - alerts
   /api/v1/alerts/apply:
     post:
       description: Queues a reload-alerts service command for osctrl-tls. The TLS
@@ -727,6 +903,184 @@ paths:
       security:
         - ApiKeyAuth: []
       summary: Update an alert rule
+      tags:
+        - alerts
+  /api/v1/alerts/silences:
+    get:
+      description: Returns silence / maintenance-window rows, optionally filtered by
+        environment.
+      parameters:
+        - description: Environment ID; omit to list all
+          in: query
+          name: env
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/handlers.alertSilenceDTO"
+                type: array
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "503":
+          description: Alerts disabled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+      security:
+        - ApiKeyAuth: []
+      summary: List alert silences
+      tags:
+        - alerts
+    post:
+      description: Creates a time-bounded suppression. environment_id=0 and rule_id=0
+        widen it to everything; node_uuid/entity narrow it further.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/types.AlertSilenceCreateRequest"
+        description: Request body
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/handlers.alertSilenceDTO"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "503":
+          description: Alerts disabled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+      security:
+        - ApiKeyAuth: []
+      summary: Create an alert silence or maintenance window
+      tags:
+        - alerts
+  "/api/v1/alerts/silences/{id}":
+    delete:
+      description: Soft-deletes the silence, keeping the row for audit.
+      parameters:
+        - description: Silence ID
+          in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiGenericResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "503":
+          description: Alerts disabled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+      security:
+        - ApiKeyAuth: []
+      summary: Revoke an alert silence
+      tags:
+        - alerts
+    get:
+      parameters:
+        - description: Silence ID
+          in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/handlers.alertSilenceDTO"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "503":
+          description: Alerts disabled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+      security:
+        - ApiKeyAuth: []
+      summary: Get one alert silence
       tags:
         - alerts
   "/api/v1/all-queries/{env}":
@@ -1770,6 +2124,76 @@ paths:
       security:
         - ApiKeyAuth: []
       summary: List file carves
+      tags:
+        - carves
+  "/api/v1/carves/{env}/orphans":
+    get:
+      description: Reports S3 carve objects with no matching carve metadata row.
+      parameters:
+        - description: Environment name or UUID
+          in: path
+          name: env
+          required: true
+          schema:
+            type: string
+        - description: Ignore objects newer than this many seconds (default 3600, max
+            604800)
+          in: query
+          name: grace_seconds
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/carves.OrphanReport"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "429":
+          description: Too many requests
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "503":
+          description: Service unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+      security:
+        - ApiKeyAuth: []
+      summary: List orphaned carve objects
       tags:
         - carves
   "/api/v1/carves/{env}/queries/{target}":
@@ -4710,6 +5134,71 @@ paths:
       summary: Get enabled API features
       tags:
         - Features
+  /api/v1/group-mappings:
+    get:
+      description: Requires the user management role. Each mapping gives the members
+        of an IdP group (display name, from SCIM or the groups claim of an SSO
+        login) global roles and environment permissions.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/handlers.GroupMappingsResponse"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+      security:
+        - ApiKeyAuth: []
+      summary: List the IdP group mappings
+      tags:
+        - users
+    put:
+      description: "Requires superuser. Replaces every mapping, then applies them to
+        the users whose IdP groups osctrl has seen: SCIM-provisioned users and
+        SSO users after a login with a groups claim. Roles are user_admin,
+        env_manager, read_only_admin and alert_admin; superuser is never
+        granted. Environment tiers are standard or full. A mapping only grants
+        access the user does not hold, and only revokes access a mapping
+        granted; access granted by hand is never changed. Every grant and revoke
+        is audited."
+      requestBody:
+        content:
+          application/json:
+            schema:
+              items:
+                $ref: "#/components/schemas/users.GroupMapping"
+              type: array
+        description: Mappings
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/handlers.GroupMappingsResponse"
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+      security:
+        - ApiKeyAuth: []
+      summary: Replace the IdP group mappings
+      tags:
+        - users
   /api/v1/health/status:
     get:
       description: Component health, per-service runtime detail, live-update transport
@@ -8678,14 +9167,54 @@ paths:
       summary: List query samples
       tags:
         - queries
+  "/api/v1/santa/{env}/access":
+    get:
+      description: Any signed-in account. admin is environment admin; approver is a
+        listed approver user or a member of an approver group (by the groups
+        last stored from SSO or SCIM).
+      parameters:
+        - description: Environment name or UUID
+          in: path
+          name: env
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/handlers.SantaAccessResponse"
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+      security:
+        - ApiKeyAuth: []
+      summary: What the caller may do on the Santa page
+      tags:
+        - santa
   "/api/v1/santa/{env}/binaries/{sha256}":
     get:
       description: Requires environment admin. Identity fields (names, signing chain,
-        bundle) come from the file's newest event and are written by Santa
-        clients. First and last seen, the event counts and the machine count
-        only cover the events osctrl still keeps (30 days). Rules lists every
-        rule of the environment naming the file, its team ID, signing ID, CDHash
-        or leaf certificate. 404 when the environment has no event for the hash.
+        bundle) come from the file's newest kept event and are written by Santa
+        clients; they are empty once its events are pruned. First and last seen
+        (when osctrl received its events), the machine count and machine_list
+        (the 100 machines that reported it most recently) come from the binary
+        history and outlive event retention. The event counts only cover the
+        events osctrl still keeps (30 days). Rules lists every rule of the
+        environment naming the file, its team ID, signing ID, CDHash or leaf
+        certificate. 404 when osctrl never received an event of the hash in the
+        environment.
       parameters:
         - description: Environment name or UUID
           in: path
@@ -8737,10 +9266,10 @@ paths:
         - santa
   "/api/v1/santa/{env}/binaries/{sha256}/risk":
     post:
-      description: Requires environment admin. Runs every configured risk check whose
-        cached verdict is missing or expired (VirusTotal, custom webhook) and
-        returns the result. Only the hash is sent. 404 when no risk check is
-        configured.
+      description: Requires environment admin. Runs every risk check of the
+        environment whose cached verdict is missing or expired (VirusTotal,
+        custom webhook) and returns the result. Only the hash is sent. 404 when
+        the environment runs no risk check.
       parameters:
         - description: Environment name or UUID
           in: path
@@ -8788,6 +9317,116 @@ paths:
       security:
         - ApiKeyAuth: []
       summary: Run the Santa risk checks for a binary
+      tags:
+        - santa
+  "/api/v1/santa/{env}/binaries/{sha256}/risk-override":
+    delete:
+      description: Requires environment admin. Votes for the file run the risk checks
+        again. Audited.
+      parameters:
+        - description: Environment name or UUID
+          in: path
+          name: env
+          required: true
+          schema:
+            type: string
+        - description: SHA-256 of the file
+          in: path
+          name: sha256
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No Content
+        "403":
+          description: Forbidden
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "404":
+          description: Not Found
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "503":
+          description: Service Unavailable
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+      security:
+        - ApiKeyAuth: []
+      summary: Remove the voting override of a file's risk verdict
+      tags:
+        - santa
+    put:
+      description: Requires environment admin. Votes for the file skip the risk checks
+        in this environment; the verdict itself is unchanged, and approvals keep
+        their own per-decision override. Audited, and held for a second admin
+        when the environment requires one. Replaces an existing override.
+      parameters:
+        - description: Environment name or UUID
+          in: path
+          name: env
+          required: true
+          schema:
+            type: string
+        - description: SHA-256 of the file
+          in: path
+          name: sha256
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/handlers.SantaRiskOverrideRequest"
+        description: Reason
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/santa.RiskOverride"
+        "202":
+          description: Held for a second admin (require_second_admin)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/handlers.PendingChangeResponse"
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+      security:
+        - ApiKeyAuth: []
+      summary: Let votes allow a file despite its risk verdict
       tags:
         - santa
   "/api/v1/santa/{env}/config":
@@ -9047,6 +9686,21 @@ paths:
           name: machine_id
           schema:
             type: string
+        - description: Substring of the accessed path, without case
+          in: query
+          name: target
+          schema:
+            type: string
+        - description: Substring of the path of a process in the chain, without case
+          in: query
+          name: process
+          schema:
+            type: string
+        - description: DENIED, DENIED_INVALID_SIGNATURE or AUDIT_ONLY
+          in: query
+          name: decision
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -9215,11 +9869,11 @@ paths:
         - santa
     put:
       description: "Creates the override, or replaces the mode of the existing one for
-        the same tag or node; the result is permanent. With hours (1 to 24),
-        scope node and MONITOR, it is temporary instead: the machine must have
-        synced, it cannot replace a permanent node override (409), and it stops
-        applying when it expires, reverting at the machine's first sync after
-        that."
+        the same tag or node; the result is permanent. With hours (1 to the
+        environment's max_monitor_hours, 24 by default), scope node and MONITOR,
+        it is temporary instead: the machine must have synced, it cannot replace
+        a permanent node override (409), and it stops applying when it expires,
+        reverting at the machine's first sync after that."
       parameters:
         - description: Environment name or UUID
           in: path
@@ -9284,6 +9938,8 @@ paths:
         - santa
   "/api/v1/santa/{env}/modes/{id}":
     delete:
+      description: "Deleting a temporary MONITOR override ends it now: the machine
+        switches back at its next sync, and the requester, if any, is told."
       parameters:
         - description: Environment name or UUID
           in: path
@@ -9329,16 +9985,11 @@ paths:
       summary: Delete a Santa client mode override
       tags:
         - santa
-  "/api/v1/santa/{env}/reports":
-    get:
-      description: Requires environment admin. Computed from the events osctrl
-        received in the last days days. Ready for lockdown lists the machines
-        assigned MONITOR at their last preflight with their ALLOW_UNKNOWN count
-        (executions LOCKDOWN would have blocked); a machine is ready with none
-        and a sync in the window. Top blocked ranks BLOCK_* events by binary and
-        by team ID. Coverage gaps rank the binaries most executed with no rule
-        deciding them (ALLOW_UNKNOWN or BLOCK_UNKNOWN). Each ranked list has at
-        most 20 entries. Event fields are written by Santa clients.
+  "/api/v1/santa/{env}/modes/{id}/extend":
+    post:
+      description: Adds hours to the expiry of an unexpired temporary MONITOR
+        override. The new expiry can be at most the environment's
+        max_monitor_hours from now.
       parameters:
         - description: Environment name or UUID
           in: path
@@ -9346,18 +9997,32 @@ paths:
           required: true
           schema:
             type: string
-        - description: Window in days, 1 to 30 (default 14)
-          in: query
-          name: days
+        - description: Override id
+          in: path
+          name: id
+          required: true
           schema:
             type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/handlers.SantaMonitorExtendRequest"
+        description: Hours to add
+        required: true
       responses:
         "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/santa.Report"
+                $ref: "#/components/schemas/santa.ModeOverride"
+        "202":
+          description: Held for a second admin (require_second_admin)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/handlers.PendingChangeResponse"
         "400":
           description: Bad Request
           content:
@@ -9384,12 +10049,95 @@ paths:
                 $ref: "#/components/schemas/types.ApiErrorResponse"
       security:
         - ApiKeyAuth: []
+      summary: Extend a temporary Santa MONITOR override
+      tags:
+        - santa
+  "/api/v1/santa/{env}/reports":
+    get:
+      description: Requires environment admin. Computed from the events osctrl
+        received in the last days days. Ready for lockdown lists the machines
+        assigned MONITOR at their last preflight with their ALLOW_UNKNOWN count
+        (executions LOCKDOWN would have blocked); a machine is ready with none
+        and a sync in the window. Top blocked ranks BLOCK_* events by binary and
+        by team ID. Coverage gaps rank the binaries most executed with no rule
+        deciding them (ALLOW_UNKNOWN or BLOCK_UNKNOWN), leaving out those an
+        environment-wide rule now names by hash, team ID, signing ID or CDHash.
+        Each ranked list has at most 20 entries. Trend counts blocks, would-be
+        blocks and the machines with would-be blocks per UTC day of the window.
+        With format=csv the report is one CSV table whose list column names the
+        section of each row. Event fields are written by Santa clients; CSV
+        cells that start like a formula are prefixed with a quote.
+      parameters:
+        - description: Environment name or UUID
+          in: path
+          name: env
+          required: true
+          schema:
+            type: string
+        - description: Window in days, 1 to 30 (default 14)
+          in: query
+          name: days
+          schema:
+            type: integer
+        - description: json (default) or csv
+          in: query
+          name: format
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/santa.Report"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/santa.Report"
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+      security:
+        - ApiKeyAuth: []
       summary: "Santa reports: ready for lockdown, top blocked, rule coverage gaps"
       tags:
         - santa
   "/api/v1/santa/{env}/requests":
     get:
-      description: Newest first, at most 500. Requires environment admin.
+      description: Newest first, at most 500. Requires environment admin or approver.
       parameters:
         - description: Environment name or UUID
           in: path
@@ -9499,7 +10247,7 @@ paths:
         - santa
   "/api/v1/santa/{env}/requests/{id}":
     get:
-      description: Requires environment admin.
+      description: Requires environment admin or approver.
       parameters:
         - description: Environment name or UUID
           in: path
@@ -9551,10 +10299,12 @@ paths:
         - santa
   "/api/v1/santa/{env}/requests/{id}/decision":
     post:
-      description: Requires environment admin. Approving creates one BINARY allow rule
-        for the file in the chosen scope, or reuses an allow rule that is
-        already there; clients get it on their next sync. Denying needs a
-        reason.
+      description: Requires environment admin or approver (see approver_users and
+        approver_groups); only admins can override a flagged risk check, and
+        approvers cannot approve their own request. Approving creates one BINARY
+        allow rule for the file in the chosen scope, or reuses an allow rule
+        that is already there; clients get it on their next sync. Denying needs
+        a reason.
       parameters:
         - description: Environment name or UUID
           in: path
@@ -9619,9 +10369,10 @@ paths:
         - santa
   "/api/v1/santa/{env}/requests/link":
     post:
-      description: "Requires environment admin: the link token alone decides nothing.
-        A link works once, for the action it was made for, until it expires (72
-        hours). A used, expired or unknown link answers 410."
+      description: "Requires environment admin or approver: the link token alone
+        decides nothing. A link works once, for the action it was made for,
+        until it expires (72 hours). A used, expired or unknown link answers
+        410."
       parameters:
         - description: Environment name or UUID
           in: path
@@ -9723,11 +10474,19 @@ paths:
         - santa
   "/api/v1/santa/{env}/rules":
     get:
+      description: "With format=csv the rules are an export: only the portable fields,
+        sorted, one CSV row per rule, which the import reads back. CSV cells
+        that start like a formula are prefixed with a quote."
       parameters:
         - description: Environment name or UUID
           in: path
           name: env
           required: true
+          schema:
+            type: string
+        - description: json (default) or csv
+          in: query
+          name: format
           schema:
             type: string
       responses:
@@ -9739,10 +10498,18 @@ paths:
                 items:
                   $ref: "#/components/schemas/santa.Rule"
                 type: array
+            text/csv:
+              schema:
+                items:
+                  $ref: "#/components/schemas/santa.Rule"
+                type: array
         "403":
           description: Forbidden
           content:
             application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+            text/csv:
               schema:
                 $ref: "#/components/schemas/types.ApiErrorResponse"
         "404":
@@ -9751,10 +10518,16 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/types.ApiErrorResponse"
+            text/csv:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
         "503":
           description: Service Unavailable
           content:
             application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+            text/csv:
               schema:
                 $ref: "#/components/schemas/types.ApiErrorResponse"
       security:
@@ -9822,6 +10595,8 @@ paths:
         - santa
   "/api/v1/santa/{env}/rules/{id}":
     delete:
+      description: Deleting a rule created by votes also deletes the file's votes, so
+        the count starts again.
       parameters:
         - description: Environment name or UUID
           in: path
@@ -9934,11 +10709,13 @@ paths:
   "/api/v1/santa/{env}/rules/import":
     post:
       description: Classifies each rule as new, duplicate, conflicting or invalid. New
-        rules are stored in one transaction, and only when no rule is
-        conflicting or invalid; existing rules are never changed. With
-        dry_run=true nothing is stored. The body is limited to 4 MiB. The export
-        format is the list of rules from GET rules; extra fields such as id are
-        ignored.
+        rules are stored in one transaction, and only when no rule is invalid
+        and, unless skip_conflicts=true, none is conflicting; with
+        skip_conflicts the conflicts are listed and left out. Existing rules are
+        never changed. With dry_run=true nothing is stored. The body is a JSON
+        list of rules, or CSV with a header row (Content-Type text/csv, the
+        format of GET rules?format=csv), limited to 4 MiB. Extra JSON fields and
+        CSV columns such as id are ignored.
       parameters:
         - description: Environment name or UUID
           in: path
@@ -9951,9 +10728,19 @@ paths:
           name: dry_run
           schema:
             type: boolean
+        - description: Store the clean rules and list the conflicts instead of blocking
+          in: query
+          name: skip_conflicts
+          schema:
+            type: boolean
       requestBody:
         content:
           application/json:
+            schema:
+              items:
+                $ref: "#/components/schemas/santa.RuleSpec"
+              type: array
+          text/csv:
             schema:
               items:
                 $ref: "#/components/schemas/santa.RuleSpec"
@@ -10050,6 +10837,53 @@ paths:
       tags:
         - santa
   "/api/v1/santa/{env}/votes":
+    delete:
+      description: Any signed-in account may call this, for their own vote only. Rules
+        the votes already created stay. Answers 404 when the caller has no vote
+        for the file.
+      parameters:
+        - description: Environment name or UUID
+          in: path
+          name: env
+          required: true
+          schema:
+            type: string
+        - description: SHA-256 of the file
+          in: query
+          name: sha256
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/santa.VoteStatus"
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+      security:
+        - ApiKeyAuth: []
+      summary: Withdraw the caller's vote for a binary
+      tags:
+        - santa
     get:
       description: Any signed-in account may call this. Returns the vote count, both
         thresholds (0 is off) and whether the caller voted; never who voted.
@@ -10101,8 +10935,9 @@ paths:
         needed. The block must have been reported by the machine. One vote per
         account and file: voting again changes nothing. At the local threshold
         each voter's machine gets a BINARY allow rule; at the global threshold
-        the environment gets one. A file blocked by a rule cannot be voted for
-        (409), and neither can any file while both thresholds are 0 (409)."
+        the environment gets one. A file blocked by a rule or with a denied
+        request cannot be voted for (409), and neither can any file while both
+        thresholds are 0 (409)."
       parameters:
         - description: Environment name or UUID
           in: path
@@ -10151,6 +10986,61 @@ paths:
       security:
         - ApiKeyAuth: []
       summary: Vote to allow a binary Santa blocked
+      tags:
+        - santa
+  "/api/v1/santa/{env}/votes/{sha256}":
+    get:
+      description: Requires environment admin. Each vote's voter, machine and time,
+        oldest first.
+      parameters:
+        - description: Environment name or UUID
+          in: path
+          name: env
+          required: true
+          schema:
+            type: string
+        - description: SHA-256 of the file
+          in: path
+          name: sha256
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/santa.Vote"
+                type: array
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+      security:
+        - ApiKeyAuth: []
+      summary: List who voted for a binary
       tags:
         - santa
   "/api/v1/saved-queries/{env}":
@@ -11828,6 +12718,51 @@ paths:
       summary: Update setting
       tags:
         - settings
+  "/api/v1/slack/interact/{channel}":
+    post:
+      description: "Called by Slack, not by users: authenticated by the signing secret
+        of the Slack alert channel in the path, with a timestamp at most 5
+        minutes old. The Slack user is matched by their Slack-verified email to
+        exactly one osctrl user, who must be an environment admin or approver.
+        Each button carries a single-use link token. The result is posted to the
+        callback's response_url."
+      parameters:
+        - description: Slack alert channel ID
+          in: path
+          name: channel
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: Bad Request
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "404":
+          description: Not Found
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "503":
+          description: Service Unavailable
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+      summary: Slack button callback for Santa approval requests
+      tags:
+        - santa
   /api/v1/stats:
     get:
       description: Returns cross-environment dashboard statistics.
@@ -12451,7 +13386,9 @@ paths:
         - stats
   /api/v1/tags:
     get:
-      description: Returns tags across environments.
+      description: Returns tags across environments. Read-only admins and alert admins
+        may list tags; alert admins need the names and IDs to scope a silence or
+        maintenance window.
       responses:
         "200":
           description: OK
@@ -13947,6 +14884,38 @@ paths:
       summary: API health check
       tags:
         - system
+  /livez:
+    get:
+      description: Returns 200 while the process is able to serve HTTP.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: string
+      summary: Liveness probe
+      tags:
+        - checks
+  /readyz:
+    get:
+      description: Returns 200 when the database and Redis are reachable, 503 otherwise.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: string
+        "503":
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                type: string
+      summary: Readiness probe
+      tags:
+        - checks
 servers:
   - url: /
 components:
@@ -14121,6 +15090,14 @@ components:
         detail:
           description: Detail is the rendered match context (bounded at match time).
           type: string
+        digest_count:
+          description: |-
+            DigestCount is how many hits one digest notification summarized, and
+            DigestMinutes is the rule's digest window at dispatch time. Both are
+            zero for an ordinary notification.
+          type: integer
+        digest_minutes:
+          type: integer
         entity:
           description: |-
             Entity is what matched: a hostname, a query name, or "node" for
@@ -14132,12 +15109,23 @@ components:
           type: integer
         node_uuid:
           type: string
+        outcome:
+          description: |-
+            Outcome is HistoryOutcomeDispatched for a delivered notification, or
+            HistoryOutcomeAcknowledged / HistoryOutcomeSilenced for a hit that a
+            workflow suppressed before any channel was contacted.
+          type: string
         rule_id:
           description: |-
             RuleID / ChannelID are denormalized as uint rather than FKs so
             deleting a rule or channel does not cascade-delete history.
           type: integer
         rule_name:
+          type: string
+        suppressed_by:
+          description: |-
+            SuppressedBy names the acknowledgement or silence owner, so the
+            history view shows who muted the alert.
           type: string
       type: object
     carves.CarveSample:
@@ -14183,6 +15171,28 @@ components:
         - CarvePlatformLinux
         - CarvePlatformDarwin
         - CarvePlatformWindows
+    carves.OrphanObject:
+      properties:
+        key:
+          type: string
+        last_modified:
+          type: string
+        size:
+          type: integer
+      type: object
+    carves.OrphanReport:
+      properties:
+        environment:
+          type: string
+        orphans:
+          items:
+            $ref: "#/components/schemas/carves.OrphanObject"
+          type: array
+        referenced:
+          type: integer
+        scanned:
+          type: integer
+      type: object
     changes.Change:
       properties:
         action:
@@ -14502,6 +15512,15 @@ components:
             not registered and the vulnerability tables are not created.
           type: boolean
       type: object
+    handlers.GroupMappingsResponse:
+      properties:
+        changes:
+          type: integer
+        mappings:
+          items:
+            $ref: "#/components/schemas/users.GroupMapping"
+          type: array
+      type: object
     handlers.InactiveHoursRequest:
       properties:
         inactive_hours:
@@ -14694,6 +15713,15 @@ components:
         token:
           type: string
       type: object
+    handlers.SantaAccessResponse:
+      properties:
+        admin:
+          description: "Environment admin: the whole Santa page"
+          type: boolean
+        approver:
+          description: "Approver: the Requests tab only"
+          type: boolean
+      type: object
     handlers.SantaConfigRequest:
       properties:
         allowed_path_regex:
@@ -14704,6 +15732,19 @@ components:
           description: Base https URL of the osctrl UI; when set, the block dialog links
             to the approval request page. Empty turns requests off
           type: string
+        approver_groups:
+          description: IdP groups whose members (by the groups last stored from SSO or
+            SCIM) decide approval requests, at most 100. Adding one counts as
+            weakening enforcement
+          items:
+            type: string
+          type: array
+        approver_users:
+          description: osctrl users who decide approval requests without being environment
+            admins, at most 100. Adding one counts as weakening enforcement
+          items:
+            type: string
+          type: array
         batch_size:
           type: integer
         block_usb_mount:
@@ -14759,6 +15800,9 @@ components:
           items:
             $ref: "#/components/schemas/santa.GroupTag"
           type: array
+        max_monitor_hours:
+          description: Longest temporary MONITOR mode in hours, at most 24; 0 is 24
+          type: integer
         notify_channels:
           description: Alert channel IDs told about each new approval request, at most 10.
             Needs approval_url. Changing it requires superuser
@@ -14778,11 +15822,46 @@ components:
           items:
             type: string
           type: array
+        requester_channel:
+          description: Email alert channel whose relay emails each requester at their
+            osctrl account address when their request is decided and when an
+            approved MONITOR window ends; 0 is off
+          type: integer
         require_second_admin:
           description: Hold changes that weaken enforcement until another environment
             admin approves them (see /api/v1/changes). Turning it off is one of
             them
           type: boolean
+        risk_checks:
+          description: '"" runs the service-wide risk checks, "none" none, "env" the
+            environment''s own. Changing any risk field requires superuser'
+          type: string
+        risk_clear_virustotal_key:
+          description: Remove the stored VirusTotal key
+          type: boolean
+        risk_clear_webhook:
+          description: Remove the stored webhook URL and secret
+          type: boolean
+        risk_virustotal_key:
+          description: The environment's VirusTotal API key; empty keeps the stored one.
+            Never returned
+          type: string
+        risk_virustotal_threshold:
+          description: Engines that must flag a file for the environment's VirusTotal
+            check, at most 100; 0 is 1
+          type: integer
+        risk_webhook_secret:
+          description: HMAC secret of the environment's risk webhook; empty keeps the
+            stored one. Never returned
+          type: string
+        risk_webhook_url:
+          description: The environment's risk webhook, an https URL to a public address;
+            empty keeps the stored one. Never returned
+          type: string
+        vote_expiry_days:
+          description: Votes older than this many days are deleted, at most 3650; 0 keeps
+            them
+          type: integer
         vote_global_threshold:
           description: Votes that allow the file in the whole environment; 0 is off, and
             it cannot be below the local threshold. Needs approval_url
@@ -14805,6 +15884,17 @@ components:
 
             its approval request page; empty turns approval requests off.
           type: string
+        approver_groups:
+          items:
+            type: string
+          type: array
+        approver_users:
+          description: |-
+            osctrl users and IdP groups who decide approval requests
+            without being environment admins
+          items:
+            type: string
+          type: array
         batch_size:
           description: 0 means the Santa default (50)
           type: integer
@@ -14867,6 +15957,10 @@ components:
           type: array
         id:
           type: integer
+        max_monitor_hours:
+          description: Longest temporary MONITOR mode in hours, at most MaxMonitorHours; 0
+            is MaxMonitorHours
+          type: integer
         notify_channels:
           description: >-
             Alert channel IDs told about each new approval request, with
@@ -14891,13 +15985,45 @@ components:
           items:
             type: string
           type: array
+        requester_channel:
+          description: >-
+            Email alert channel whose relay emails each requester, at their
+            osctrl
+
+            account address, when their request is decided and when an approved
+
+            MONITOR window ends; 0 is off.
+          type: integer
         require_second_admin:
           description: Changes that weaken enforcement wait for a second environment admin
+          type: boolean
+        risk_checks:
+          description: >-
+            Risk checks of the environment: "" runs the service-wide checks,
+            "none"
+
+            runs none, "env" runs the environment's own checks below
+          type: string
+        risk_service_checks:
+          description: Names of the service-wide risk checks (risk_checks "")
+          items:
+            type: string
+          type: array
+        risk_virustotal_key_set:
+          type: boolean
+        risk_virustotal_threshold:
+          type: integer
+        risk_webhook_secret_set:
+          type: boolean
+        risk_webhook_url_set:
           type: boolean
         token_set:
           type: boolean
         updated_at:
           type: string
+        vote_expiry_days:
+          description: Votes older than this many days are deleted; 0 keeps them
+          type: integer
         vote_global_threshold:
           description: Votes that allow the file in the whole environment; 0 is off.
           type: integer
@@ -14941,6 +16067,11 @@ components:
       type: object
     handlers.SantaLinkDecision:
       properties:
+        bundle:
+          description: "On approve, environment admins only: also allow, with BINARY
+            rules, every binary the client uploaded for the file's bundle (at
+            most 500)"
+          type: boolean
         decision:
           description: approve | deny
           type: string
@@ -14951,6 +16082,11 @@ components:
         reason:
           description: Required to deny, optional to approve; at most 1000 characters. The
             requester sees it
+          type: string
+        rule_type:
+          description: "On approve, environment admins only: BINARY (the default),
+            SIGNINGID, TEAMID or CERTIFICATE (the leaf certificate), with the
+            identifier taken from the request's blocked event"
           type: string
         scope:
           description: "On approve, where the allow rule applies: node (the requesting
@@ -14969,8 +16105,8 @@ components:
           description: MONITOR | LOCKDOWN
           type: string
         hours:
-          description: Temporary MONITOR mode for 1 to 24 hours, with scope node and
-            MONITOR only; 0 is permanent
+          description: Temporary MONITOR mode for 1 to max_monitor_hours (24 by default),
+            with scope node and MONITOR only; 0 is permanent
           type: integer
         scope:
           description: tag | node
@@ -14978,6 +16114,13 @@ components:
         scope_value:
           description: Tag name or node UUID
           type: string
+      type: object
+    handlers.SantaMonitorExtendRequest:
+      properties:
+        hours:
+          description: Hours added to the current expiry; it can end at most
+            max_monitor_hours from now
+          type: integer
       type: object
     handlers.SantaOwnRequest:
       properties:
@@ -15026,6 +16169,11 @@ components:
       type: object
     handlers.SantaRequestDecision:
       properties:
+        bundle:
+          description: "On approve, environment admins only: also allow, with BINARY
+            rules, every binary the client uploaded for the file's bundle (at
+            most 500)"
+          type: boolean
         decision:
           description: approve | deny
           type: string
@@ -15037,12 +16185,23 @@ components:
           description: Required to deny, optional to approve; at most 1000 characters. The
             requester sees it
           type: string
+        rule_type:
+          description: "On approve, environment admins only: BINARY (the default),
+            SIGNINGID, TEAMID or CERTIFICATE (the leaf certificate), with the
+            identifier taken from the request's blocked event"
+          type: string
         scope:
           description: "On approve, where the allow rule applies: node (the requesting
             machine), tag or env"
           type: string
         scope_value:
           description: Tag name, with scope tag
+          type: string
+      type: object
+    handlers.SantaRiskOverrideRequest:
+      properties:
+        reason:
+          description: Why votes may allow this file, at most 1000 characters
           type: string
       type: object
     handlers.SantaRuleRequest:
@@ -15139,6 +16298,29 @@ components:
         total:
           type: integer
       type: object
+    handlers.alertAcknowledgementDTO:
+      properties:
+        active:
+          type: boolean
+        created_at:
+          type: string
+        entity:
+          type: string
+        environment_id:
+          type: integer
+        expires_at:
+          type: string
+        id:
+          type: integer
+        node_uuid:
+          type: string
+        note:
+          type: string
+        owner:
+          type: string
+        rule_id:
+          type: integer
+      type: object
     handlers.alertChannelDTO:
       properties:
         config:
@@ -15170,10 +16352,14 @@ components:
           type: integer
         created_at:
           type: string
+        digest_minutes:
+          type: integer
         enabled:
           type: boolean
         environment_id:
           type: integer
+        group_by:
+          type: string
         id:
           type: integer
         info:
@@ -15195,6 +16381,42 @@ components:
         updated_at:
           type: string
         vuln_min_severity:
+          type: string
+      type: object
+    handlers.alertSilenceDTO:
+      properties:
+        active:
+          type: boolean
+        created_at:
+          type: string
+        ends_at:
+          type: string
+        entity:
+          type: string
+        environment_id:
+          description: >-
+            TagID narrows the silence to nodes carrying the tag; 0 = no
+            narrowing.
+
+            TagName is resolved at read time and empty for a deleted tag, so every
+
+            client can show the scope without a lookup of its own.
+          type: integer
+        id:
+          type: integer
+        node_uuid:
+          type: string
+        owner:
+          type: string
+        reason:
+          type: string
+        rule_id:
+          type: integer
+        starts_at:
+          type: string
+        tag_id:
+          type: integer
+        tag_name:
           type: string
       type: object
     handlers.healthStatusResponse:
@@ -15605,13 +16827,14 @@ components:
         cd_hash:
           type: string
         events:
-          description: Events of the file, and how many of them were blocks
+          description: Kept events of the file, and how many of them were blocks
           type: integer
         file_name:
           type: string
         file_path:
           type: string
         first_seen:
+          description: When osctrl first and last received an event of the file
           type: string
         last_seen:
           type: string
@@ -15623,13 +16846,23 @@ components:
           type: integer
         latest_machine_id:
           type: string
+        machine_list:
+          description: The machines that reported it most recently, at most
+            MaxBinaryMachines
+          items:
+            $ref: "#/components/schemas/santa.BinaryMachine"
+          type: array
         machines:
           description: Distinct machines that reported the file
           type: integer
         risk:
           allOf:
             - $ref: "#/components/schemas/santa.Risk"
-          description: Cached risk verdict, when risk checks are on
+          description: Cached risk verdict, when risk checks are on in the environment
+        risk_override:
+          allOf:
+            - $ref: "#/components/schemas/santa.RiskOverride"
+          description: An admin let votes go ahead despite the verdict
         rules:
           description: Rules of any scope naming the file, its team ID, signing ID, CDHash
             or leaf certificate
@@ -15646,6 +16879,24 @@ components:
         signing_id:
           type: string
         team_id:
+          type: string
+      type: object
+    santa.BinaryMachine:
+      properties:
+        events:
+          description: Events of the file the machine uploaded, including pruned ones
+          type: integer
+        file_name:
+          description: The file name of its newest event from the machine
+          type: string
+        first_seen:
+          type: string
+        hostname:
+          description: From santa_machines when listed; empty for a machine no longer known
+          type: string
+        last_seen:
+          type: string
+        machine_id:
           type: string
       type: object
     santa.Cert:
@@ -15781,6 +17032,13 @@ components:
           items:
             $ref: "#/components/schemas/santa.ImportIssue"
           type: array
+        conflicts_skipped:
+          description: >-
+            True when conflicts are skipped instead of blocking: the clean rules
+            are
+
+            stored and the conflicts are listed, not imported
+          type: boolean
         duplicate:
           description: Rules identical to an existing rule or to an earlier rule in the
             import; skipped
@@ -15878,6 +17136,10 @@ components:
           type: string
         id:
           type: integer
+        requester:
+          description: Who asked for a temporary override through an approval request;
+            empty otherwise.
+          type: string
         scope:
           description: tag|node
           type: string
@@ -15904,6 +17166,8 @@ components:
       type: object
     santa.RankedBinary:
       properties:
+        cd_hash:
+          type: string
         events:
           type: integer
         file_name:
@@ -15911,6 +17175,8 @@ components:
         machines:
           type: integer
         sha256:
+          type: string
+        signing_id:
           type: string
         team_id:
           type: string
@@ -15929,8 +17195,11 @@ components:
     santa.Report:
       properties:
         coverage_gaps:
-          description: Most executed binaries that no rule decided (ALLOW_UNKNOWN or
-            BLOCK_UNKNOWN)
+          description: >-
+            Most executed binaries that no rule decided (ALLOW_UNKNOWN or
+            BLOCK_UNKNOWN),
+
+            leaving out those an environment-wide rule now names
           items:
             $ref: "#/components/schemas/santa.RankedBinary"
           type: array
@@ -15952,9 +17221,23 @@ components:
           items:
             $ref: "#/components/schemas/santa.RankedTeam"
           type: array
+        trend:
+          description: One entry per UTC day of the window, oldest first
+          items:
+            $ref: "#/components/schemas/santa.TrendDay"
+          type: array
       type: object
     santa.Request:
       properties:
+        bundle_binaries:
+          description: Binaries the client uploaded for the file's bundle; not stored
+          type: integer
+        carve:
+          description: Latest carve of the file from the request's event; not stored
+          type: string
+        cert_sha256:
+          description: Leaf certificate of the blocked file, from its event; not stored
+          type: string
         created_at:
           type: string
         decided_at:
@@ -16002,6 +17285,13 @@ components:
         rule_id:
           description: The allow rule an approval created or reused; 0 otherwise.
           type: integer
+        rule_type:
+          description: >-
+            Type of the allow rule an approval created: BINARY, SIGNINGID,
+            TEAMID or
+
+            CERTIFICATE; empty for MONITOR and before the type could be chosen
+          type: string
         signing_id:
           type: string
         status:
@@ -16024,6 +17314,15 @@ components:
             found it
 
             clean, unknown when none knows it, unchecked when nothing is cached
+          type: string
+      type: object
+    santa.RiskOverride:
+      properties:
+        created_at:
+          type: string
+        created_by:
+          type: string
+        reason:
           type: string
       type: object
     santa.Rule:
@@ -16078,6 +17377,18 @@ components:
         scope_value:
           type: string
       type: object
+    santa.TrendDay:
+      properties:
+        blocked:
+          type: integer
+        day:
+          type: string
+        would_block:
+          description: ALLOW_UNKNOWN events, and the machines that had any
+          type: integer
+        would_block_machines:
+          type: integer
+      type: object
     santa.Verdict:
       properties:
         check:
@@ -16089,6 +17400,21 @@ components:
         expires_at:
           type: string
         verdict:
+          type: string
+      type: object
+    santa.Vote:
+      properties:
+        created_at:
+          type: string
+        environment_id:
+          type: integer
+        file_sha256:
+          type: string
+        id:
+          type: integer
+        machine_id:
+          type: string
+        voter:
           type: string
       type: object
     santa.VoteStatus:
@@ -16357,6 +17683,21 @@ components:
         uuid:
           type: string
       type: object
+    types.AlertAcknowledgementCreateRequest:
+      properties:
+        entity:
+          type: string
+        environment_id:
+          type: integer
+        expires_at:
+          type: string
+        node_uuid:
+          type: string
+        note:
+          type: string
+        rule_id:
+          type: integer
+      type: object
     types.AlertChannelCreateRequest:
       properties:
         config:
@@ -16422,10 +17763,20 @@ components:
           type: array
         cooldown_minutes:
           type: integer
+        digest_minutes:
+          description: |-
+            DigestMinutes buffers hits for this many minutes and sends one
+            summarized notification. 0 notifies immediately.
+          type: integer
         enabled:
           type: boolean
         environment_id:
           type: integer
+        group_by:
+          description: |-
+            GroupBy selects what the cooldown/digest key keeps apart: detail
+            (default), entity, node or rule.
+          type: string
         info:
           type: string
         match_field:
@@ -16450,6 +17801,27 @@ components:
             VulnMinSeverity is the threshold of a "vuln_finding" rule: kev,
             critical, high, medium, low or any.
           type: string
+      type: object
+    types.AlertSilenceCreateRequest:
+      properties:
+        ends_at:
+          type: string
+        entity:
+          type: string
+        environment_id:
+          type: integer
+        node_uuid:
+          type: string
+        owner:
+          type: string
+        reason:
+          type: string
+        rule_id:
+          type: integer
+        starts_at:
+          type: string
+        tag_id:
+          type: integer
       type: object
     types.ApiActionsRequest:
       properties:
@@ -18010,6 +19382,38 @@ components:
         username:
           type: string
         uuid:
+          type: string
+      type: object
+    users.GroupEnvAccess:
+      properties:
+        admin:
+          type: boolean
+        carve_tier:
+          type: string
+        environment:
+          description: Environment UUID
+          type: string
+        query_tier:
+          description: '"" (none), standard or full'
+          type: string
+        user:
+          type: boolean
+      type: object
+    users.GroupMapping:
+      properties:
+        environments:
+          items:
+            $ref: "#/components/schemas/users.GroupEnvAccess"
+          type: array
+        group:
+          type: string
+        roles:
+          items:
+            type: string
+          type: array
+        updated_at:
+          type: string
+        updated_by:
           type: string
       type: object
     vulns.Advisory:

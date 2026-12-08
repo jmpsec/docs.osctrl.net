@@ -22,7 +22,7 @@ The core osctrl services ([osctrl-tls](/components/osctrl-tls/) and [osctrl-api]
 
 You can specify a different configuration file using the `--config-file` or `-C` flag.
 
-Only the `service`, `db` and `redis` sections are required — every other section (`rateLimits`, `osquery`, `saml`, `oidc`, `jwt`, `tls`, `logger`, `carver`, `debug`, and the osctrl-tls-only `batchWriter`, `configEndpoints`, `osctrld`, `metrics`) can be omitted entirely and the service falls back to its built-in defaults, or to values already stored in the database.
+Only the `service`, `db` and `redis` sections are required — every other section (`rateLimits`, `osquery`, `saml`, `oidc`, `jwt`, `tls`, `logger`, `carver`, `debug`, `metrics`, and the osctrl-tls-only `batchWriter`, `configEndpoints`, `osctrld`) can be omitted entirely and the service falls back to its built-in defaults, or to values already stored in the database.
 
 Every generated config file also starts with a top-level `version: 5` field — the configuration schema version the file targets. It's checked against the version the running binary supports: an older or missing `version` logs a startup warning that fields added since may be missing, and a newer one warns that this binary ignores fields it doesn't know about. It's never fatal, just a heads-up to compare against a fresh `config-generate` output.
 
@@ -101,6 +101,10 @@ service:
   basePath: ""                       # osctrl-api only: public URL prefix, e.g. "/osctrl"
   eventsEnabled: false               # Enable SSE live-update invalidation hints
   eventsNamespace: ""                # Deployment-unique Redis namespace for live updates
+  tracingEnabled: false              # Enable OpenTelemetry tracing over OTLP HTTP
+  tracingEndpoint: ""                # OTLP HTTP host:port or URL; empty uses OTEL_EXPORTER_OTLP_*
+  tracingInsecure: false             # Disable TLS for the exporter; http:// endpoints imply it
+  tracingSampleRatio: 0.1            # Parent-based trace-id sampling ratio (0 to 1)
   mfaRequired: false                 # osctrl-api only: require MFA for password logins
   mfaIssuer: ""                      # Authenticator app label; empty uses "osctrl (<host>)"
   mfaRPID: ""                        # WebAuthn Relying Party ID; empty uses `host`
@@ -122,6 +126,7 @@ service:
 * `santaEnabled` turns on the [Santa sync server](/usage/santa/). Set it on both `osctrl-tls` (sync protocol) and `osctrl-api` (management API and Santa page). When off, no Santa tables are created and no routes are registered. **Requires a restart.** The [Santa risk checks](/usage/santa/#risk-checks) (`santaVirusTotalThreshold`, `santaRiskTTLHours`, `santaRiskTimeoutSeconds`) are read by `osctrl-api` only; set the VirusTotal key and the webhook URL and secret through `SANTA_VIRUSTOTAL_KEY`, `SANTA_RISK_WEBHOOK_URL` and `SANTA_RISK_WEBHOOK_SECRET` rather than YAML (they are never stored in `service_config`).
 * `basePath` (osctrl-api only; flag `--base-path`, env `SERVICE_BASE_PATH`) is the public URL prefix the frontend and API are served under when osctrl shares a hostname behind a reverse proxy, for example `https://host/osctrl/`. Empty (default) serves at the root. See [Serving under a URL prefix](#serving-under-a-url-prefix).
 * `eventsEnabled` and `eventsNamespace` enable best-effort Server-Sent Events live-update hints through `/api/v1/events`. Set both on `osctrl-api` and `osctrl-tls`, and use a namespace unique to the deployment sharing Redis.
+* `tracingEnabled` exports OpenTelemetry traces over OTLP HTTP, per service. Spans cover API and TLS HTTP requests (matched route and status), GORM operations (operation, table and rows affected, never SQL text or parameters), Redis commands and the [data retention](#data-retention) workers. Inbound W3C `traceparent` headers are honored. Omitting `tracingSampleRatio` keeps `0.1`; an explicit `0` samples nothing. A failure to set up the exporter stops the service at startup.
 
 **Authentication types** (`auth`):
 
@@ -193,6 +198,15 @@ What [osctrl-tls](/components/osctrl-tls/) reads from the replica:
 
 Everything osquery and osctrld agents request (enrollment, configuration, logs, queries, carves) stays on the primary.
 
+##### Schema migrations
+
+Both services apply versioned database migrations at startup, before Redis and the feature managers are set up. Applied versions are recorded in `schema_migrations`, so an up-to-date database is left untouched.
+
+* A migration failure stops the service; it doesn't start against a partly migrated schema.
+* Replicas starting together are serialized by a database lock (PostgreSQL advisory lock or MySQL `GET_LOCK`; SQLite takes none).
+* Feature tables (alerts, posture, vulnerabilities, Santa, health) are only created when that feature is enabled on the service. `osctrl-cli migrate` applies all of them; see [osctrl-cli migrate](/usage/osctrl-cli/migrate/).
+* An existing database is baselined on the first 0.7.1 start: the table-creation migrations run once (they are idempotent) and get recorded. These steps can't be reverted, so going back to an older release means restoring a backup.
+
 #### Redis Configuration
 
 Cache configuration for session management and performance:
@@ -262,6 +276,8 @@ rateLimits:
 ```
 
 `osctrl-api` only enforces `login`, `preAuth` and `serviceConfigApply`; `osctrl-tls` only enforces `enroll`, `osctrldAuth`, `osctrld` and `osctrldDownload`. `osctrldAuth` is charged only by wrong secrets: once an address spends its budget it gets `429` on that environment's osctrld routes, even with the right secret, until it refills. The osctrld limits key on the client IP, so behind a reverse proxy set `service.trustedProxies` to the proxy's address, otherwise every client shares the proxy's budgets. Every limiter still has to appear in both `tls.yaml` and `api.yaml` so the section has one shared shape and can round-trip through the [Service Configuration API](#service-configuration-api-and-restart) — the values the other service doesn't use are simply ignored.
+
+When Redis is reachable, every limiter keeps its buckets in Redis, so the budget is shared by all replicas of a service instead of being per process. If a Redis call fails, that request falls back to a per-process bucket. `osctrldAuth` checks a secret under a short per-key Redis lock, and a request that can't get the lock is denied rather than checked against a per-process budget.
 
 #### Logger Configuration
 
@@ -415,14 +431,16 @@ It uses the caller's normal osctrl token, permissions and audit path. Keep `allo
 
 #### Metrics Configuration
 
-Prometheus metrics endpoint settings (TLS service only):
+Prometheus metrics endpoint, served at `/metrics` on its own listener, separate from the service port:
 
 ```yaml
 metrics:
   enabled: false                    # Enable Prometheus metrics
-  listener: "0.0.0.0"
-  port: "9090"
+  listener: "127.0.0.1"
+  port: 9090                        # osctrl-api defaults to 9091
 ```
+
+Both services read this section. The default ports differ (`9090` for osctrl-tls, `9091` for osctrl-api) so both can run on one host. See [Metrics](/components/metrics/) for what each service exports.
 
 #### JWT Configuration
 
@@ -534,6 +552,29 @@ Set `service.serviceConfigEnabled: true` (`osctrl-api` only) to expose `/api/v1/
 * This switch only gates the read/edit/apply UI and API surface. Configuration is always resolved the same way at every boot: the YAML file's sections are seeded into `service_config`, and the stored rows are then resolved back over them — so the service always runs on the stored values, whether or not the API is enabled.
 * **Pinned fields beat flags and environment variables; nothing else does.** Saving a field from the Service Config page *pins* it: its stored value wins over flags, environment and YAML for that field only, while unpinned fields keep following their flag. The page marks pinned fields and lets you release them. Rows saved by older releases pin every field in their section until released. Pins keep applying after `--service-config-enabled` is switched off. If a flag such as `--port` seems ignored, look for "overrides flags, environment and YAML" in the startup log, which names the section and fields with both values.
 * Edited values can be written back to the on-disk YAML file, and a restart of `osctrl-tls` can be requested from `osctrl-api` (rate limited by `rateLimits.serviceConfigApply`) so it picks up the new values. The frontend shows a confirmation warning before requesting a restart, since it can disrupt in-flight osquery traffic.
+
+### Data retention
+
+Retention is set with database settings, not YAML. Each service seeds its values on startup, so they show up on the Settings page and in `osctrl-cli settings`. Values are whole days from `0` to `36500`; `0` keeps that data forever.
+
+| Setting | Service | Default | Pruned |
+| --- | --- | --- | --- |
+| `log_retention_days` | `tls` | `0` | Status, result and on-demand query log rows in the database (`db` logger or DB log sinks) |
+| `santa_event_retention_days` | `api` | `30` | Santa events, file access events, pending requests whose event is gone, held changes |
+| `carve_retention_days` | `api` | `0` | Completed carves: blocks, S3 objects and local archives, then their rows |
+| `query_metadata_retention_days` | `api` | `0` | Completed, expired and deleted distributed queries with their node and target rows |
+| `session_retention_days` | `api` | `0` | Inactive console and file-explorer sessions with their commands and requests |
+
+* osctrl-tls prunes logs and osctrl-api prunes everything else, once at startup and then every 24 hours.
+* `log_retention_days` can also be set per environment; an environment value wins over the global one. The others are global.
+* Active, pending or in-progress rows are never pruned. Deletes are idempotent, so several replicas running the same sweep is harmless.
+* Carve storage is deleted before its rows; if storage deletion fails the rows stay and the next sweep retries. Local DB-carver archives can only be removed by a replica that sees the archive path, so use the S3 carver with several API replicas. `osctrl-cli carve orphans` reports S3 objects nothing references; see [osctrl-cli carve](/usage/osctrl-cli/carve/#carve-orphans).
+* Keep `query_metadata_retention_days` at least as long as `log_retention_days`, or a query can disappear while its results are still stored.
+* Counts are logged per sweep; osctrl-api also exports `osctrl_api_retention_pruned_total{class}` when metrics are enabled.
+
+```shell
+$ ./osctrl-cli --db settings update -s tls -n log_retention_days -t integer --integer 90
+```
 
 ### Example Configuration Files
 
@@ -660,6 +701,8 @@ Common flags:
 * `--mfa-required`, `--mfa-issuer`, `--mfa-rpid`, `--mfa-origins`: MFA settings (`osctrl-api` only)
 * `--osquery-console`: Enable the per-node interactive console
 * `--query-dispatch-ttl`: Cache TTL for empty distributed-query dispatch responses (`osctrl-tls` only)
+* `--metrics-enabled`, `--metrics-listener`, `--metrics-port`: Prometheus listener (both services; default port `9090` on `osctrl-tls`, `9091` on `osctrl-api`)
+* `--tracing-enabled`, `--tracing-endpoint`, `--tracing-insecure`, `--tracing-sample-ratio`: OpenTelemetry tracing (both services)
 * `--rate-limit-<name>-burst`, `--rate-limit-<name>-period`, `--rate-limit-<name>-evict-after`, `--rate-limit-<name>-retry-after`, `--rate-limit-<name>-max-buckets`: Rate limit tuning, where `<name>` is `login`, `pre-auth`, `service-config-apply` (`osctrl-api`) or `enroll` (`osctrl-tls`)
 
 ### Environment Variables
@@ -680,6 +723,9 @@ export SERVICE_HEALTH_ENABLED="true"
 export SERVICE_SANTA_ENABLED="true"
 export SERVICE_CONFIG_ENABLED="true"
 export MCP_ENABLED="true"
+export METRICS_ENABLED="true"
+export SERVICE_TRACING_ENABLED="true"
+export SERVICE_TRACING_ENDPOINT="otel-collector:4318"
 ```
 
 ### Migration from JSON to YAML

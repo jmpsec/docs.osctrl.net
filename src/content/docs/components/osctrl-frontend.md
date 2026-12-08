@@ -103,19 +103,34 @@ A rule watches one **source**:
 | `node_recovered` | A previously-inactive node is seen again (only evaluated when such a rule exists) |
 | `vuln_finding` | A node gains an open confirmed [vulnerability finding](/usage/vulnerabilities/) |
 | `santa_event` | A [Santa](/usage/santa/#events-in-log-sinks-and-alert-rules) execution event matching the rule's pattern |
+| `santa_file_access` | A Santa file access rule violation matching the rule's pattern |
 
-For log-based sources, `matchType` is `substring` (case-insensitive) or `regex`, and an optional `matchField` narrows the match to one field instead of every column in the row. A rule can be scoped globally, to one environment, or pinned to a single node — the node detail page shows which rules currently cover it and why. Repeat matches are deduplicated by a per-rule cooldown (15 minutes by default).
+For log-based sources, `matchType` is `substring` (case-insensitive) or `regex`, and an optional `matchField` narrows the match to one field instead of every column in the row. A rule can be scoped globally, to one environment, or pinned to a single node — the node detail page shows which rules currently cover it and why. Repeat matches are deduplicated by a per-rule cooldown (15 minutes by default). **Group by** sets what the cooldown keeps apart: `detail` (default; rule, entity and matched detail), `entity`, `node`, or `rule` (one notification per rule fleet-wide). A **digest** window (1 to 1440 minutes) buffers matches per group in Redis and sends one summary with the match count when the window closes, checked every 30 seconds; Santa approval requests with Slack buttons are never digested, and without Redis matches are sent immediately.
 
-Two channel types are available, each with its own dynamic config form and a "test" button to send a synthetic notification before saving:
+Seven channel types are available, each with its own dynamic config form and a "test" button to send a synthetic notification before saving:
 
 * **Webhook** — HTTPS/HTTP POST of the alert as JSON, optionally HMAC-signed (`secret`). The URL is treated as a secret and shown as `***` after saving; refuses to target loopback/private/link-local addresses unless `allowPrivateTargets` is set, and retries transient failures with backoff.
 * **Email** — SMTP delivery (`host`, `port`, `username`, `password`, `from`, `to`, `starttls`).
+* **Slack** — bot message (`token`, `channel`); with `signingSecret` set, Santa approval requests get Approve and Deny buttons; point the Slack app's interactivity request URL at `https://<osctrl-api>/api/v1/slack/interact/<channel id>`.
+* **Microsoft Teams** — incoming webhook (`url`, treated as a secret).
+* **PagerDuty** — Events API v2 trigger (`routingKey`, `severity`), with a stable dedup key per rule and entity.
+* **Opsgenie** — Alert API create (`apiKey`, `priority` `P1`–`P5`), with a stable alias per rule and entity.
+* **AWS SNS** — publish to a topic (`topicArn`, `region`) with the default AWS credential chain; no AWS keys are stored.
 
-The **Rules**, **Channels** and **History** tabs cover rule/channel CRUD and a log of dispatched alerts; an **Apply** action hot-reloads the current rules/channels into `osctrl-tls` without a restart.
+Webhook, Teams, PagerDuty and Opsgenie share the private-target check and make up to three attempts on connection errors, `429` and `5xx`; Slack and SNS have no retry loop of their own. There is no per-provider rate limiter: size the cooldown or digest for the provider's quota.
+
+The **Rules**, **Channels**, **History** and **Suppressions** tabs cover rule/channel CRUD, a log of dispatched and muted alerts, and silences and acknowledgements; an **Apply** action hot-reloads the current rules/channels into `osctrl-tls` without a restart.
+
+The **Suppressions** tab mutes alerts without editing rules:
+
+* **Silences** mute every match in a time window, scoped by environment, rule, tag, node and matched entity; empty fields widen the scope. A start time in the future makes it a **maintenance window**. A tag scope matches nodes carrying the tag at match time, and a silence naming a deleted tag matches nothing.
+* **Acknowledgements** record who is handling one rule's alerts, optionally for one node or entity, and mute its repeats until an expiry. They can be created from a History row and cannot be scoped by tag.
+
+Both are listed as active, scheduled or expired, need the alert-admin role to create or revoke, and apply at once on every `osctrl-tls` replica without **Apply**. A muted match reaches no channel and does not consume the cooldown; History shows it as `silenced` or `acknowledged` with the owner, at most once per suppression, rule and entity per cooldown window. Revoking keeps the row for audit. Alert admins can list tags (`GET /api/v1/tags`) so the tag scope picker works without the read-only admin role.
 
 ## Log Sinks
 
-The **Log Sinks** page manages where osquery logs (status, result, query, carve metadata/data) get exported, live — gated by `service.logSinksEnabled` (default `true`). It's the operator-facing side of the same `logger:` YAML section documented in [Configuration](/configuration/#log-sinks): that YAML only seeds this table on first boot, and from then on this page (or the `/api/v1/log-sinks` API) is the source of truth.
+The **Log Sinks** page manages where osquery logs (status, result, query, carve metadata/data) and Santa events (`santa`, `santa.file_access`) get exported, live — gated by `service.logSinksEnabled` (default `true`). It's the operator-facing side of the same `logger:` YAML section documented in [Configuration](/configuration/#log-sinks): that YAML only seeds this table on first boot, and from then on this page (or the `/api/v1/log-sinks` API) is the source of truth.
 
 An operator can run multiple sinks at once, enable/disable each independently, scope them per environment, and route specific data categories to specific sinks — a form per sink type is generated dynamically from the sink type registry, so adding a new sink type needs no frontend changes. Each sink's row shows a live byte/export counter. A sink edited here is marked as DB-sourced and stops picking up further YAML changes until it's deleted or explicitly **reverted**; a **clone** action copies a working sink set from one environment to another; **Apply** hot-reloads `osctrl-tls`'s exporters in place — faster than the Service Config API's restart-based apply, but it can drop logs that were mid-flight to a replaced exporter.
 
@@ -131,4 +146,4 @@ Navigation, pages and controls follow the signed-in user's [global roles and per
 
 ## Santa
 
-With `santaEnabled`, environment admins get a **Santa** page per environment with Rules, Events, Machines, Requests, Reports, File access, Changes and Settings tabs, plus a binary detail view for each file hash. Users whose software was blocked get a standalone request page outside the application shell, and approvers get a decision page for the links in request notifications. See [Santa sync server](/usage/santa/).
+With `santaEnabled`, environment admins get a **Santa** page per environment with Rules, Events, Machines, Requests, Reports, File access, Changes and Settings tabs, plus a binary detail view for each file hash. Approvers who are not environment admins see only the Requests tab. The Reports tab exports the report as CSV or JSON and can apply LOCKDOWN to selected machines as node overrides. Node detail pages of macOS nodes show a Santa mode overrides panel to environment admins. Users whose software was blocked get a standalone request page outside the application shell, and approvers get a decision page for the links in request notifications. See [Santa sync server](/usage/santa/).

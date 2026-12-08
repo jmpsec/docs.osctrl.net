@@ -117,6 +117,7 @@ export default defineConfig({
                 'usage/osctrl-cli/check-db',
                 'usage/osctrl-cli/environment',
                 'usage/osctrl-cli/login',
+                'usage/osctrl-cli/migrate',
                 'usage/osctrl-cli/node',
                 'usage/osctrl-cli/query',
                 'usage/osctrl-cli/santa',

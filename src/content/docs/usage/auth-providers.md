@@ -90,13 +90,49 @@ osctrl-api serves a SCIM 2.0 endpoint (Users and Groups) so the IdP manages SSO 
 | `active: false` | Disables the account: password and SSO login are refused, and its API token and sessions end at once. `active: true` restores it with its roles and permissions. |
 | Delete user | Deletes the account, its permissions and its second factors. |
 
-* **Access is still granted in osctrl.** SCIM decides who has an account, not what it can do: roles and environment permissions are set on the Users page.
+* **Access comes from osctrl.** SCIM decides who has an account; roles and environment permissions are set on the Users page or come from [IdP group mappings](#access-from-idp-groups).
 * **Local and service accounts are never taken over.** A SCIM user whose name matches one fails with `409`, independent of `linkLocalAccounts`.
 * **The last active superuser** is never disabled or deleted through SCIM (`409`).
 * **Groups** are stored and shown under **Users → user → Groups…**. With Santa enabled they also drive [IdP group tags](/usage/santa/#idp-group-tags), and SSO logins stop changing the groups of SCIM users.
 * **Supported requests.** Filters are `attribute eq "value"` only, which is what Okta and Entra ID send; PATCH supports their forms. Attributes osctrl does not keep are accepted and dropped.
 * **Audit.** Token changes are logged under the superuser, every SCIM change under the user `scim`.
-* **Trust.** The token can create, disable and delete accounts and change everyone's groups. Treat it like an IdP admin credential.
+* **Trust.** The token can create, disable and delete accounts and change everyone's groups, and through group mappings their access. Treat it like an IdP admin credential.
+
+## Access from IdP groups
+
+A group mapping gives the members of an IdP group global [roles](/usage/rbac/#global-roles) and [environment permissions](/usage/rbac/#per-environment-access), so joining or leaving a team at the IdP changes what the person can do in osctrl. Groups are matched by display name: the SCIM groups for SCIM-provisioned users, the groups claim or attribute of the SSO login for everyone else.
+
+Mappings are managed through the API only. `GET /api/v1/group-mappings` needs the user management role; `PUT` needs a superuser and replaces the whole list:
+
+```json
+[
+  {
+    "group": "Security",
+    "roles": ["read_only_admin", "alert_admin"],
+    "environments": [
+      {"environment": "<environment UUID>", "user": true, "query_tier": "standard", "carve_tier": "", "admin": false}
+    ]
+  }
+]
+```
+
+* **Roles:** `user_admin`, `env_manager`, `read_only_admin`, `alert_admin`. Superuser is never granted by a mapping.
+* **Environments:** `user` and `admin` access, and the `standard` or `full` query and carve tier. The `tags` tier needs per-user scope tags, so it is set by hand.
+* **Several groups** add up: any role or access one grants, and the highest tier.
+
+**When mappings apply:**
+
+* On every SCIM change to a user or group, for the accounts it touches. No login is needed.
+* At each SSO login that carries a groups claim, for users SCIM does not provision. A login without the claim changes nothing.
+* When the mappings change, for every user whose groups osctrl has seen. Other SSO users get them at their next login.
+
+**Only what a mapping granted is revoked.** Each grant is recorded in `user_group_grants`. When a user leaves the group or the mapping changes, only those grants are revoked:
+
+* Access the user already held, granted by hand, is not recorded and stays.
+* Access an admin changes by hand after it was granted (a different tier, say) becomes manual: the mapping no longer changes or revokes it.
+* Mapped access an admin revokes by hand comes back at the next sync, since the IdP still lists the user in the group.
+
+**Audit.** The mapping change is logged under the superuser (`users: set group mappings groups=Security`); every grant, change and revoke under whoever caused it: `scim`, the user for their own SSO login, or the superuser for a mapping change (`idp groups: grant jdoe role:read_only_admin=true`).
 
 ## Multi-factor authentication
 

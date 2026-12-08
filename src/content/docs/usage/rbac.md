@@ -23,6 +23,8 @@ User management and environment management also include admin read-only. Alert a
 
 Log-content alert rules (`result_log`, `query_log`, `status_log`) need the **full** query tier in the rule's environment and are never global, except for superusers. Channels used by those rules, and revealing channel secrets, are superuser-only.
 
+Roles and environment access can also come from [IdP group mappings](/usage/auth-providers/#access-from-idp-groups), which grant any role except superuser and the `standard` or `full` tier. A mapping only revokes what it granted, so access set by hand is never removed by it.
+
 Set roles with `osctrl-cli user add` / `user edit` (`--user-admin`, `--env-manager`, `--read-only-admin`, `--alert-admin`, and `--no-…` on edit), from the **Users** page, or through `POST /api/v1/users/{username}/edit`. See [osctrl-cli user](/usage/osctrl-cli/user/).
 
 ## Per-environment access

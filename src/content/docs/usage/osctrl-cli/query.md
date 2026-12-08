@@ -158,6 +158,8 @@ GLOBAL OPTIONS:
 
 ## Run query
 
+`--uuid`, `--host`, `--platform` and `--tag` take comma-separated lists; blanks around each value are trimmed and empty entries are dropped, so `--tag ""` or a trailing comma no longer sends an empty selector.
+
 ```properties
 $ ./osctrl-cli query run -h
 NAME:

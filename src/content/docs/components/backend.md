@@ -14,6 +14,14 @@ The backend component provides a centralized place where all the **osctrl** data
 
 Each component uses the backend differently but all of them have read/write operations.
 
+## Schema migrations
+
+The schema is managed by versioned migrations recorded in the `schema_migrations` table. osctrl-api and osctrl-tls apply pending ones at startup, serialized by a database lock, and `osctrl-cli migrate` applies them by hand. See [Schema migrations](/configuration/#schema-migrations) and [osctrl-cli migrate](/usage/osctrl-cli/migrate/).
+
+## Data retention
+
+Nothing is pruned by default except Santa events (30 days). Database logs, completed carves, query metadata and inactive sessions grow until a retention setting is set; see [Data retention](/configuration/#data-retention).
+
 ## Read replica
 
 The database can optionally have a read replica. When it is configured, [osctrl-api](/components/osctrl-api/) sends its read-heavy, staleness-tolerant queries (dashboard, node lists, audit log, posture and vulnerability views) and [osctrl-tls](/components/osctrl-tls/) its alert rule node scans and osctrld metrics to the replica and keeps everything else on the primary: writes, authentication, enrollment, and the query and carve lifecycle. Replication lag therefore only affects what the dashboard and lists display, never authorization or a read inside a write flow.

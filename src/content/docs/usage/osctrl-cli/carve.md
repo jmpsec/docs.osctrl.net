@@ -19,6 +19,7 @@ COMMANDS:
    expire, e        Mark a file carve query as expired
    run, r           Start a new carve for a file or a directory
    list, l          List file carves
+   orphans, o       Report S3 carve objects with no matching metadata (API mode only)
    list-queries, l  List file carves queries
 
 OPTIONS:
@@ -159,6 +160,8 @@ GLOBAL OPTIONS:
 
 ## Run carve
 
+`--uuid`, `--host`, `--platform` and `--tag` take comma-separated lists; blanks around each value are trimmed and empty entries are dropped, so `--tag ""` or a trailing comma no longer sends an empty selector.
+
 ```properties
 $ ./osctrl-cli carve run -h
 NAME:
@@ -258,6 +261,50 @@ OPTIONS:
    --help, -h               show help
 
 GLOBAL OPTIONS:
+   --api-url string, -U string        The URL for osctrl API to be used [$API_URL]
+   --api-token string, -T string      Token to authenticate with the osctrl API [$API_TOKEN]
+   --db-file FILE, -D FILE            Load DB YAML configuration from FILE [$DB_CONFIG_FILE]
+   --db-host string                   Backend host to be connected to (default: "127.0.0.1") [$DB_HOST]
+   --db-port int                      Backend port to be connected to (default: 5432) [$DB_PORT]
+   --db-name string                   Database name to be used in the backend (default: "osctrl") [$DB_NAME]
+   --db-user string                   Username to be used for the backend (default: "postgres") [$DB_USER]
+   --db-pass string                   Password to be used for the backend (default: "postgres") [$DB_PASS]
+   --db-max-idle-conns int            Maximum number of connections in the idle connection pool (default: 20) [$DB_MAX_IDLE_CONNS]
+   --db-max-open-conns int            Maximum number of open connections to the database (default: 100) [$DB_MAX_OPEN_CONNS]
+   --db-conn-max-lifetime int         Maximum amount of time a connection may be reused (default: 30) [$DB_CONN_MAX_LIFETIME]
+   --insecure, -i                     Allow insecure server connections when using SSL
+   --verbose, -V                      Increase output verbosity for debugging
+   --output-format string, -o string  Format to be used for data output (default: "pretty") [$OUTPUT_FORMAT]
+   --silent, -s                       Silent mode: suppress output and skip confirmation prompts
+   --version, -v                      Print version information
+```
+
+## Carve orphans
+
+Reports objects in the [S3 carver](/configuration/#carver-configuration) bucket whose keys no carve references (`carved_blocks` rows, or archived `carved_files`). The scan is report-only and never deletes anything.
+
+* API mode only, and needs env admin access to the environment. It calls `GET /api/v1/carves/{env}/orphans?grace_seconds=<grace>`.
+* Only keys under the environment's prefix are scanned.
+* Objects newer than `--grace` seconds (default 3600, at most 604800) are skipped so uploads in progress aren't reported.
+* With any carver other than S3 the API answers `409`.
+
+```properties
+$ ./osctrl-cli carve orphans -h
+NAME:
+   osctrl-cli carve orphans - Report S3 carve objects with no matching metadata (API mode only)
+
+USAGE:
+   osctrl-cli carve orphans [options]
+
+OPTIONS:
+   --env string, -e string  Environment to be used
+   --grace int              Ignore objects newer than this many seconds (default: 3600)
+   --help, -h               show help
+
+GLOBAL OPTIONS:
+   --db, -d                           Connect to local osctrl DB using YAML config file (required by db-only commands: settings add, settings delete). DB-mode environment edits do not invalidate the shared Redis environment cache: osctrl-api/osctrl-tls may serve the old environment for up to 5 minutes [$DB_CONFIG]
+   --api, -a                          Connect to remote osctrl using JSON config file (the default; every command except settings add/delete also works with --db; ignored when --db is set) [$API_CONFIG]
+   --api-file FILE, -A FILE           Load API JSON configuration from FILE (default: "osctrl-api.json") [$API_CONFIG_FILE]
    --api-url string, -U string        The URL for osctrl API to be used [$API_URL]
    --api-token string, -T string      Token to authenticate with the osctrl API [$API_TOKEN]
    --db-file FILE, -D FILE            Load DB YAML configuration from FILE [$DB_CONFIG_FILE]

@@ -1,6 +1,6 @@
 ---
 title: "santa"
-description: "osctrl-cli santa: export and import Santa rules."
+description: "osctrl-cli santa: export and import Santa rules as JSON or CSV."
 sidebar:
   order: 15
 ---
@@ -16,8 +16,8 @@ USAGE:
    osctrl-cli santa [command [command options]]
 
 COMMANDS:
-   rules-export  Export the Santa rules of an environment as JSON
-   rules-import  Import Santa rules from a JSON export; nothing is imported if a rule is conflicting or invalid
+   rules-export  Export the Santa rules of an environment as JSON, or CSV when --file ends in .csv
+   rules-import  Import Santa rules from a JSON or CSV export; nothing is imported if a rule is invalid, or conflicting without --skip-conflicts
 
 OPTIONS:
    --help, -h  show help
@@ -46,19 +46,19 @@ GLOBAL OPTIONS:
 
 ## Export rules
 
-Writes the portable fields of every rule (`identifier`, `rule_type`, `policy`, `cel_expr`, `custom_msg`, `custom_url`, `scope`, `scope_value`), sorted by type, identifier and scope so the file diffs cleanly.
+Writes the portable fields of every rule (`identifier`, `rule_type`, `policy`, `cel_expr`, `custom_msg`, `custom_url`, `scope`, `scope_value`), sorted by type, identifier and scope so the file diffs cleanly. A `--file` ending in `.csv` is written as CSV: a header row naming those fields, then one row per rule; cells that start like a spreadsheet formula (`=`, `+`, `-`, `@`) are prefixed with a quote, which the import removes. Otherwise the output is JSON.
 
 ```properties
 $ ./osctrl-cli santa rules-export -h
 NAME:
-   osctrl-cli santa rules-export - Export the Santa rules of an environment as JSON
+   osctrl-cli santa rules-export - Export the Santa rules of an environment as JSON, or CSV when --file ends in .csv
 
 USAGE:
    osctrl-cli santa rules-export [options]
 
 OPTIONS:
    --environment string, -e string  Environment name or UUID
-   --file string, -f string         File to write (default: standard output)
+   --file string, -f string         File to write; a .csv name writes CSV (default: JSON to standard output)
    --help, -h                       show help
 
 GLOBAL OPTIONS:
@@ -85,20 +85,25 @@ GLOBAL OPTIONS:
 
 ## Import rules
 
-Each rule is classified as new, duplicate (skipped), conflict (same type, identifier and scope with a different policy, message, URL or CEL expression) or invalid. New rules are stored in one transaction only if no rule is conflicting or invalid; existing rules are never changed, and re-importing an export is a no-op. The command exits non-zero when a rule is conflicting or invalid, dry run included, so `--dry-run` can gate a review pipeline.
+Each rule is classified as new, duplicate (skipped), conflict (same type, identifier and scope with a different policy, message, URL or CEL expression) or invalid. New rules are stored in one transaction only if no rule is conflicting or invalid; existing rules are never changed, and re-importing an export is a no-op.
+
+* A `--file` ending in `.csv` is read as CSV. Columns are matched by header name in any order; `identifier`, `rule_type` and `policy` are required, missing optional columns are empty and unknown ones are ignored. Any other file must be a JSON list of rules.
+* `--skip-conflicts` stores the clean rules and lists the conflicts instead of importing nothing. Invalid rules still block the whole import. The audit line adds `conflicts_skipped=N`.
+* The command exits non-zero when a rule is invalid, or conflicting without `--skip-conflicts`, dry run included, so `--dry-run` can gate a review pipeline.
 
 ```properties
 $ ./osctrl-cli santa rules-import -h
 NAME:
-   osctrl-cli santa rules-import - Import Santa rules from a JSON export; nothing is imported if a rule is conflicting or invalid
+   osctrl-cli santa rules-import - Import Santa rules from a JSON or CSV export; nothing is imported if a rule is invalid, or conflicting without --skip-conflicts
 
 USAGE:
    osctrl-cli santa rules-import [options]
 
 OPTIONS:
    --environment string, -e string  Environment name or UUID
-   --file string, -f string         JSON file with the rules
+   --file string, -f string         JSON file with the rules, or CSV when it ends in .csv
    --dry-run                        Report new, duplicate, conflicting and invalid rules without importing
+   --skip-conflicts                 Import the clean rules and list the conflicts instead of importing nothing
    --help, -h                       show help
 
 GLOBAL OPTIONS:
@@ -129,6 +134,8 @@ Example:
 osctrl-cli santa rules-export -e prod -f rules.json
 osctrl-cli santa rules-import -e staging -f rules.json --dry-run
 osctrl-cli santa rules-import -e staging -f rules.json
+osctrl-cli santa rules-export -e prod -f rules.csv
+osctrl-cli santa rules-import -e staging -f rules.csv --skip-conflicts
 ```
 
 When `require_second_admin` is on, an import that adds an environment-wide allow rule is held for a second admin (see [Second admin approval](/usage/santa/#second-admin-approval)).
