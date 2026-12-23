@@ -96,7 +96,9 @@ service:
   authProvidersEnabled: true          # Expose the auth providers API + frontend section
   alertsEnabled: false                 # Enable the alerting subsystem (routes, tables, ingest)
   healthEnabled: false               # Enable component health/status reporting
+  versionCheck: true                 # Check stats.osctrl.net for the suggested release
   vulnEnabled: false                 # Enable vulnerability monitoring (restart required)
+  baselineEnabled: false             # Enable baseline drift detection (restart required)
   santaEnabled: false                # Enable the Santa sync server (restart required)
   basePath: ""                       # osctrl-api only: public URL prefix, e.g. "/osctrl"
   eventsEnabled: false               # Enable SSE live-update invalidation hints
@@ -122,7 +124,9 @@ service:
 * `logSinksEnabled` and `authProvidersEnabled` default to `true` and gate the newer [Log Sinks](/components/osctrl-frontend/#log-sinks) and [Auth Providers](/components/osctrl-frontend/#auth-providers) API routes and frontend sections, independently of `serviceConfigEnabled`.
 * `alertsEnabled` defaults to `false` (unlike the two above) and gates the [Alerts](/components/osctrl-frontend/#alerts) subsystem end to end: with it off, no alert tables are created, no routes are registered, and there's no ingest overhead. **Changing it requires a service restart** — both `osctrl-api` and `osctrl-tls` wire their alert routes/ingest hooks at boot.
 * `healthEnabled` turns on service heartbeats and `/api/v1/health/status`.
+* `versionCheck` (default `true`; flag `--version-check`, env `SERVICE_VERSION_CHECK`) lets both services request `https://stats.osctrl.net/version_data.json` at startup and log whether the build is at least the suggested release. With `healthEnabled`, osctrl-api also repeats it daily for the health page. Set it to `false` on hosts without outbound internet access; the health page then shows the check as not run.
 * `vulnEnabled` turns on [vulnerability monitoring](/usage/vulnerabilities/). On `osctrl-tls` it stores software inventory; on `osctrl-api` it also registers the `/api/v1/vulnerabilities` routes and downloads OSV and CISA KEV data. When off, no tables are created and nothing is downloaded. **Requires a restart.** The feed settings (`vulnOSVURL`, `vulnKEVURL`, `vulnEcosystems`, `vulnSyncHours`, `vulnRetentionDays`, `vulnMaxDownloadMB`, `vulnNVDEnabled`, `vulnNVDURL`) are read by `osctrl-api` only; set the optional NVD API key through `VULN_NVD_API_KEY`, never in YAML.
+* `baselineEnabled` turns on [baseline drift detection](/usage/baselines/). Set it on both `osctrl-tls` (stores results and compares nodes) and `osctrl-api` (routes and Baselines page). When off, no tables are created and no routes are registered. **Requires a restart.**
 * `santaEnabled` turns on the [Santa sync server](/usage/santa/). Set it on both `osctrl-tls` (sync protocol) and `osctrl-api` (management API and Santa page). When off, no Santa tables are created and no routes are registered. **Requires a restart.** The [Santa risk checks](/usage/santa/#risk-checks) (`santaVirusTotalThreshold`, `santaRiskTTLHours`, `santaRiskTimeoutSeconds`) are read by `osctrl-api` only; set the VirusTotal key and the webhook URL and secret through `SANTA_VIRUSTOTAL_KEY`, `SANTA_RISK_WEBHOOK_URL` and `SANTA_RISK_WEBHOOK_SECRET` rather than YAML (they are never stored in `service_config`).
 * `basePath` (osctrl-api only; flag `--base-path`, env `SERVICE_BASE_PATH`) is the public URL prefix the frontend and API are served under when osctrl shares a hostname behind a reverse proxy, for example `https://host/osctrl/`. Empty (default) serves at the root. See [Serving under a URL prefix](#serving-under-a-url-prefix).
 * `eventsEnabled` and `eventsNamespace` enable best-effort Server-Sent Events live-update hints through `/api/v1/events`. Set both on `osctrl-api` and `osctrl-tls`, and use a namespace unique to the deployment sharing Redis.
@@ -204,8 +208,8 @@ Both services apply versioned database migrations at startup, before Redis and t
 
 * A migration failure stops the service; it doesn't start against a partly migrated schema.
 * Replicas starting together are serialized by a database lock (PostgreSQL advisory lock or MySQL `GET_LOCK`; SQLite takes none).
-* Feature tables (alerts, posture, vulnerabilities, Santa, health) are only created when that feature is enabled on the service. `osctrl-cli migrate` applies all of them; see [osctrl-cli migrate](/usage/osctrl-cli/migrate/).
-* An existing database is baselined on the first 0.7.1 start: the table-creation migrations run once (they are idempotent) and get recorded. These steps can't be reverted, so going back to an older release means restoring a backup.
+* Feature tables (alerts, posture, vulnerabilities, baselines, Santa, health) are only created when that feature is enabled on the service. `osctrl-cli migrate` applies all of them; see [osctrl-cli migrate](/usage/osctrl-cli/migrate/).
+* An existing database is baselined on the first start of 0.7.1 or later: the table-creation migrations run once (they are idempotent) and get recorded. These steps can't be reverted, so going back to an older release means restoring a backup.
 
 #### Redis Configuration
 
@@ -692,8 +696,10 @@ Common flags:
 * `--auth-providers-enabled`: Expose the auth providers API/frontend (default `true`)
 * `--alerts-enabled`: Enable the alerting subsystem (default `false`, requires a restart to change)
 * `--health-enabled`: Enable service health/status reporting
+* `--version-check`: Check for the suggested osctrl release at startup (default `true`; use `--version-check=false` without outbound internet access)
 * `--base-path`: Public URL prefix the frontend and API are served under (`osctrl-api` only)
 * `--vuln-enabled`: Enable [vulnerability monitoring](/usage/vulnerabilities/) (default `false`, requires a restart to change)
+* `--baseline-enabled`: Enable [baseline drift detection](/usage/baselines/) on `osctrl-tls` and `osctrl-api` (default `false`, requires a restart to change)
 * `--santa-enabled`: Enable the [Santa sync server](/usage/santa/) on `osctrl-tls` and `osctrl-api` (default `false`, requires a restart to change)
 * `--santa-virustotal-key`, `--santa-virustotal-threshold`, `--santa-risk-webhook-url`, `--santa-risk-webhook-secret`, `--santa-risk-ttl-hours`, `--santa-risk-timeout-seconds`: [Santa risk check](/usage/santa/#risk-checks) settings (`osctrl-api` only)
 * `--vuln-osv-url`, `--vuln-kev-url`, `--vuln-ecosystems`, `--vuln-sync-hours`, `--vuln-retention-days`, `--vuln-max-download-mb`, `--vuln-nvd-enabled`, `--vuln-nvd-url`, `--vuln-nvd-api-key`: Advisory feed settings (`osctrl-api` only)
@@ -701,6 +707,7 @@ Common flags:
 * `--mfa-required`, `--mfa-issuer`, `--mfa-rpid`, `--mfa-origins`: MFA settings (`osctrl-api` only)
 * `--osquery-console`: Enable the per-node interactive console
 * `--query-dispatch-ttl`: Cache TTL for empty distributed-query dispatch responses (`osctrl-tls` only)
+* `--log-kafka-bootstrap-servers`: Kafka brokers for the `kafka` logger (`osctrl-tls` only). Before 0.7.2 the flag was misspelled `--log-kafka-boostrap-servers`, which no longer works; `LOG_KAFKA_BOOTSTRAP_SERVERS` is unchanged
 * `--metrics-enabled`, `--metrics-listener`, `--metrics-port`: Prometheus listener (both services; default port `9090` on `osctrl-tls`, `9091` on `osctrl-api`)
 * `--tracing-enabled`, `--tracing-endpoint`, `--tracing-insecure`, `--tracing-sample-ratio`: OpenTelemetry tracing (both services)
 * `--rate-limit-<name>-burst`, `--rate-limit-<name>-period`, `--rate-limit-<name>-evict-after`, `--rate-limit-<name>-retry-after`, `--rate-limit-<name>-max-buckets`: Rate limit tuning, where `<name>` is `login`, `pre-auth`, `service-config-apply` (`osctrl-api`) or `enroll` (`osctrl-tls`)
@@ -720,6 +727,8 @@ export SERVICE_GEOIP_DB="/var/osctrl/GeoLite2-Country.mmdb"
 export SERVICE_POSTURE_ENABLED="true"
 export SERVICE_ALERTS_ENABLED="true"
 export SERVICE_HEALTH_ENABLED="true"
+export SERVICE_VERSION_CHECK="false"
+export SERVICE_BASELINE_ENABLED="true"
 export SERVICE_SANTA_ENABLED="true"
 export SERVICE_CONFIG_ENABLED="true"
 export MCP_ENABLED="true"

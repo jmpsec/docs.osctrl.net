@@ -69,11 +69,11 @@ make docker_dev_clean
 
 Removes osctrl Docker images and volumes. Use it when you want a fresh database and clean containers.
 
-For production deployments, prefer the native Ubuntu path with `provision.sh` or adapt the compose file to your own orchestration, secrets, certificates, and persistence model.
+For production deployments, prefer the [Linux packages](/deployment/packages/) or the [native Ubuntu path](/deployment/natively/) with `provision.sh`, or adapt the compose file to your own orchestration, secrets, certificates, and persistence model.
 
 ## Staging (published release)
 
-`docker-compose-staging.yml` runs the four published Docker Hub images (`osctrl-tls`, `osctrl-api`, `osctrl-cli`, `osctrl-frontend`) instead of building from source. Use a release that publishes all four, such as `0.7.1`.
+`docker-compose-staging.yml` runs the four published Docker Hub images (`osctrl-tls`, `osctrl-api`, `osctrl-cli`, `osctrl-frontend`) instead of building from source. Use a release that publishes all four, such as `0.7.2`.
 
 ```bash
 cp .env.staging.example .env.staging

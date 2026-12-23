@@ -20,6 +20,7 @@ It also exposes two newer operator-facing surfaces when enabled:
 * `/api/v1/santa/{env}/...` manages the [Santa sync server](/usage/santa/) (config, token, rules, mode overrides, machines, events, binaries, reports, approval requests and votes) when `santaEnabled` is true, and `/api/v1/changes/{env}` holds Santa changes that wait for a [second admin](/usage/santa/#second-admin-approval).
 * `/api/v1/scim/v2` serves [SCIM 2.0 provisioning](/usage/auth-providers/#scim-provisioning) of SSO accounts once a superuser creates a SCIM token.
 * `/api/v1/vulnerabilities` serves [vulnerability monitoring](/usage/vulnerabilities/) findings when `vulnEnabled` is true.
+* `/api/v1/baselines/{env}` serves [baseline drift detection](/usage/baselines/#api) when `baselineEnabled` is true.
 * Optionally reads dashboard, node list, audit log, posture and vulnerability data from a [database read replica](/configuration/#read-replica).
 * `/api/v1/mcp` hosts the authenticated MCP endpoint when `mcp.enabled` is true, using the caller's normal token, permissions and audit trail.
 
@@ -45,6 +46,7 @@ Use `/livez` for liveness so a database or Redis outage doesn't restart every re
 * **Data retention.** Once at startup and then daily, it prunes completed carves, Santa events, completed query metadata and inactive console and file-explorer sessions as set by the [retention settings](/configuration/#data-retention). All but Santa events default to keeping data forever.
 * **Rate limits.** Login, pre-auth and service-config apply limits are [shared through Redis](/configuration/#rate-limits-configuration) across replicas.
 * **Observability.** Optional [Prometheus metrics](/components/metrics/#osctrl-api-metrics) on a separate listener (port `9091` by default) and OpenTelemetry tracing.
+* **Version check.** At startup, and daily for the health page, it asks `stats.osctrl.net` for the suggested release. [`versionCheck: false`](/configuration/#service-configuration) turns this off.
 
 ## Request limits
 

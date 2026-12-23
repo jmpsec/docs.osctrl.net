@@ -85,6 +85,7 @@ export default defineConfig({
           items: [
             { slug: 'deployment', label: 'Overview' },
             'deployment/docker',
+            'deployment/packages',
             'deployment/natively',
           ],
         },
@@ -101,6 +102,7 @@ export default defineConfig({
             'usage/osctrl-mcp',
             'usage/rbac',
             'usage/vulnerabilities',
+            'usage/baselines',
             'usage/santa',
             'usage/node-overrides',
             'usage/osquery-extensions',
@@ -112,6 +114,7 @@ export default defineConfig({
                 { slug: 'usage/osctrl-cli', label: 'Overview' },
                 'usage/osctrl-cli/alert',
                 'usage/osctrl-cli/audit-logs',
+                'usage/osctrl-cli/baseline',
                 'usage/osctrl-cli/carve',
                 'usage/osctrl-cli/check-api',
                 'usage/osctrl-cli/check-db',

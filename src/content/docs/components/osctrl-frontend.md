@@ -102,6 +102,7 @@ A rule watches one **source**:
 | `node_inactive` | A node crosses the environment's inactive-hours threshold (periodic sweep, not log-driven) |
 | `node_recovered` | A previously-inactive node is seen again (only evaluated when such a rule exists) |
 | `vuln_finding` | A node gains an open confirmed [vulnerability finding](/usage/vulnerabilities/) |
+| `baseline_drift` | A node stops matching a declared [baseline](/usage/baselines/#alerts). Needs `baselineEnabled` |
 | `santa_event` | A [Santa](/usage/santa/#events-in-log-sinks-and-alert-rules) execution event matching the rule's pattern |
 | `santa_file_access` | A Santa file access rule violation matching the rule's pattern |
 
@@ -127,6 +128,12 @@ The **Suppressions** tab mutes alerts without editing rules:
 * **Acknowledgements** record who is handling one rule's alerts, optionally for one node or entity, and mute its repeats until an expiry. They can be created from a History row and cannot be scoped by tag.
 
 Both are listed as active, scheduled or expired, need the alert-admin role to create or revoke, and apply at once on every `osctrl-tls` replica without **Apply**. A muted match reaches no channel and does not consume the cooldown; History shows it as `silenced` or `acknowledged` with the owner, at most once per suppression, rule and entity per cooldown window. Revoking keeps the row for audit. Alert admins can list tags (`GET /api/v1/tags`) so the tag scope picker works without the read-only admin role.
+
+## Baselines
+
+With `baselineEnabled`, each environment gets a **Baselines** page for [baseline drift detection](/usage/baselines/). It lists the baselines with how many nodes match, drifted or are unknown, and warns when the schedule doesn't collect a baseline's query. Selecting one lists its nodes with the differences found and how long they have been drifting. Environment admins create and edit baselines there, and can fill the expected values from a node's latest result.
+
+Node detail pages get a **Baselines** tab, and the node list a **Drifted** filter that combines with the status and platform filters. All of them need a query or carve [tier](/usage/rbac/#per-environment-access) in the environment, or the read-only admin role.
 
 ## Log Sinks
 

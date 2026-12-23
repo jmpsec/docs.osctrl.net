@@ -61,6 +61,9 @@ packages by product name.
   then looked up exactly among the products stored CVEs list
   (`vuln_cpe_products`). Without a matching vendor, a product is taken only
   when a single vendor ships it. There is no fuzzy matching.
+- **Platform:** a CPE for Windows, macOS, Linux, Android or iOS matches only
+  inventory from that system. CVEs stored before 0.7.2 gain this in a full
+  sync: turn `--vuln-nvd-enabled` off and on again.
 - **Versions** are compared as dotted numbers. A version without a digit is
   not assessed.
 - **Possible, not confirmed:** these findings are shown, de-emphasized, but

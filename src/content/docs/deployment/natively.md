@@ -2,10 +2,12 @@
 title: "Install on Ubuntu"
 description: "Deploy osctrl on Ubuntu with provision.sh, using nginx, PostgreSQL, Redis, systemd services, and the bundled operator frontend."
 sidebar:
-  order: 3
+  order: 4
 ---
 
 The fastest native deployment path is the `deploy/provision.sh` script from the **osctrl** repository. It installs the host dependencies, builds the binaries and frontend, writes service configuration, prepares PostgreSQL and Redis, and starts the services through systemd.
+
+To install prebuilt binaries that update with the system instead, see [Install from packages](/deployment/packages/).
 
 This tutorial walks through a single-server Ubuntu install. It is a good default for a lab, a small deployment, or the first production host you want to understand before automating it.
 

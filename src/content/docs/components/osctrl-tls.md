@@ -83,3 +83,4 @@ For example, using the intervals of the flags above, where logs, configuration a
 * **Log types.** The log endpoint accepts only `result` and `status` logs, the two osquery's TLS logger sends. Every other type (`query`, `carve.meta`, `carve.data`, `santa`) is a sink category osctrl emits itself, so a node sending one gets 400 and cannot forge it into the log sinks.
 * **Query results** are only accepted from a node that has a pending assignment for that query, and a retried response changes nothing. Carve init and block uploads are scoped to the requesting node and its environment.
 * With `santaEnabled`, osctrl-tls also serves the [Santa sync protocol](/usage/santa/) at `POST /{env}/santa/sync/{stage}/{machineid}`.
+* With `baselineEnabled`, osctrl-tls stores the results of `osctrl:baseline:` snapshot queries and compares nodes with their [baselines](/usage/baselines/) every minute. A Redis lock lets one replica do it at a time.

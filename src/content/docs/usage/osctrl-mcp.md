@@ -19,7 +19,7 @@ mcp:
   allowWrites: false
 ```
 
-Build it with `make mcp`, which produces `bin/osctrl-mcp`.
+Install it from the [`osctrl-mcp` package](/deployment/packages/), which puts it in `/opt/osctrl/bin`, download the binary for Linux, macOS or Windows from the [release page](https://github.com/jmpsec/osctrl/releases), or build it with `make mcp`, which produces `bin/osctrl-mcp`.
 
 Execute `./osctrl-mcp --help` to show the main help of the program:
 
@@ -31,9 +31,6 @@ NAME:
 USAGE:
    osctrl-mcp [global options]
 
-VERSION:
-   0.7.1
-
 GLOBAL OPTIONS:
    --api-url string                                                Base URL of osctrl-api, e.g. https://osctrl.example.com [$OSCTRL_API_URL]
    --api-token string                                              Bearer token for osctrl-api (prefer OSCTRL_API_TOKEN over the flag so it stays out of the process list) [$OSCTRL_API_TOKEN]
@@ -41,8 +38,8 @@ GLOBAL OPTIONS:
    --insecure                                                      Skip TLS verification when talking to osctrl-api (development only) [$OSCTRL_INSECURE]
    --allow-writes                                                  Expose the mutating tools (run_query, expire_query, complete_query, tag_node). Off by default; the token's own permissions still apply [$OSCTRL_MCP_ALLOW_WRITES]
    --log-level string                                              Log level: debug, info, warn, error (default: "info") [$OSCTRL_LOG_LEVEL]
-   --help, -h                                                      show help
    --version, -v                                                   Print version information
+   --help, -h                                                      show help
 ```
 
 ## Pointing It at osctrl-api
@@ -72,7 +69,7 @@ MCP clients launch the binary themselves. Keep the token in `env` rather than in
 {
   "mcpServers": {
     "osctrl": {
-      "command": "/opt/osctrl/osctrl-mcp",
+      "command": "/opt/osctrl/bin/osctrl-mcp",
       "env": {
         "OSCTRL_API_URL": "https://osctrl.example.com",
         "OSCTRL_API_TOKEN": "replace-with-a-secret"
@@ -88,7 +85,7 @@ Or, if you already have an `osctrl-api.json` on disk:
 {
   "mcpServers": {
     "osctrl": {
-      "command": "/opt/osctrl/osctrl-mcp",
+      "command": "/opt/osctrl/bin/osctrl-mcp",
       "args": ["--config", "/etc/osctrl/osctrl-api.json"]
     }
   }
@@ -124,8 +121,11 @@ The server is read-only by default. It reports itself to the client as `osctrl`.
 | `list_alert_rules` | Alert rules with their id, cooldown, grouping and digest window. Match patterns are left out |
 | `list_alert_silences` | Silences and maintenance windows: scope, owner, reason and status (`active`, `scheduled` or `expired`), live rows first |
 | `list_alert_acknowledgements` | Acknowledgements: who owns which rule's alerts, optionally per node or entity, and until when |
+| `list_baselines` | [Baselines](/usage/baselines/) of an environment: category, tag, expected values, whether the schedule collects the query, and how many nodes match, drifted or are unknown |
+| `list_baseline_nodes` | A baseline's nodes with status, differences and since when they drifted, optionally one status. Paged (50 per page by default, 200 at most) |
+| `get_node_drift` | One node's overall status and its status per baseline. Only `baseline` means the node matches |
 
-The Santa tools need admin permission on the environment, like the [Santa](/usage/santa/) page (see also its [MCP tools](/usage/santa/#mcp-tools) list). The alert tools need the alert-admin role, or the read-only admin role for the three reads, like the [Alerts](/components/osctrl-frontend/#alerts) page. Each set is listed only where that feature is enabled: the hosted endpoint follows `service.santaEnabled` and `service.alertsEnabled`, and the binary reads `GET /api/v1/features` at start-up (if it cannot, it keeps both sets and each call returns the API's own answer).
+The Santa tools need admin permission on the environment, like the [Santa](/usage/santa/) page (see also its [MCP tools](/usage/santa/#mcp-tools) list). The alert tools need the alert-admin role, or the read-only admin role for the three reads, like the [Alerts](/components/osctrl-frontend/#alerts) page. The baseline tools need query or carve access in the environment, or the read-only admin role; there are no baseline write tools. Each set is listed only where that feature is enabled: the hosted endpoint follows `service.santaEnabled`, `service.alertsEnabled` and `service.baselineEnabled`, and the binary reads `GET /api/v1/features` at start-up (if it cannot, it keeps all three sets and each call returns the API's own answer).
 
 Alert channels and alert history are not exposed: channel configs hold webhook URLs and API keys, and history detail is log text from endpoints.
 
