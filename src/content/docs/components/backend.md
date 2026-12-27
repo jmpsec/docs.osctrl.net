@@ -12,6 +12,8 @@ sidebar:
 
 The backend component provides a centralized place where all the **osctrl** data is stored. In the diagram above, it is displayed with a [PostgreSQL](https://www.postgresql.org/) logo, and in fact, the default provisioning of **osctrl** does install PostgreSQL as backend. However, the code that handles database access uses [GORM](https://gorm.io/) so the changes to make **osctrl** work with a different backend solution would be minimal.
 
+PostgreSQL, MySQL and SQLite are supported. SQLite needs a build later than 0.7.2 if you use the released binaries or images; see [Database configuration](/configuration/#database-configuration).
+
 Each component uses the backend differently but all of them have read/write operations.
 
 ## Schema migrations
@@ -20,7 +22,7 @@ The schema is managed by versioned migrations recorded in the `schema_migrations
 
 ## Data retention
 
-Nothing is pruned by default except Santa events (30 days). Database logs, completed carves, query metadata and inactive sessions grow until a retention setting is set; see [Data retention](/configuration/#data-retention).
+Nothing is pruned by default except Santa events (30 days). Database logs, completed carves, query metadata and inactive sessions grow until a retention setting is set; see [Data retention](/configuration/#data-retention). Nodes stay until they are deleted, unless their environment [archives the ones that stop checking in](/usage/osctrl-cli/environment/#auto-archive).
 
 ## Read replica
 

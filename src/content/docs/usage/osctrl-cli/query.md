@@ -160,6 +160,8 @@ GLOBAL OPTIONS:
 
 `--uuid`, `--host`, `--platform` and `--tag` take comma-separated lists; blanks around each value are trimmed and empty entries are dropped, so `--tag ""` or a trailing comma no longer sends an empty selector.
 
+SQL that selects from the `carves` table with `carve = 1` collects files, so it is recorded as a [carve](/usage/osctrl-cli/carve/#carve-files-chosen-by-a-query) instead of a query.
+
 With `--db`, osctrl-tls's query dispatch cache is cleared only if the `--db-file` has a `redis` section and Redis answers. Otherwise nodes may get the query up to 2 minutes late.
 
 ```properties

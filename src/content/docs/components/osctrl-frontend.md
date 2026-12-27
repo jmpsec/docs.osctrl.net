@@ -26,6 +26,7 @@ The frontend is built with:
 * Tailwind CSS 4 and Radix UI primitives for the interface,
 * react-hook-form and zod for forms and validation,
 * Monaco Editor for query editing,
+* Apache ECharts for charts,
 * Vitest, Testing Library and Playwright for tests.
 
 For local development, the Vite server runs from the `frontend/` directory and proxies `/api/*` requests to `osctrl-api`. In the Docker development stack, nginx exposes the frontend at `https://localhost:8444`.
@@ -36,9 +37,55 @@ When `service.eventsEnabled` is enabled on both `osctrl-api` and `osctrl-tls`, t
 
 These events are lightweight invalidation hints. The frontend still uses REST for the real data and keeps polling fallbacks, so deployments can leave live updates off until Redis and proxy settings are ready for long-lived SSE connections.
 
+## Dashboard
+
+The dashboard summarizes the environments you can access. These panels cover the environment picked in the dashboard:
+
+* **Node activity** stacks hourly status logs, query results, config and query requests over 12 hours, 24 hours or 7 days, with reported errors on top. Drag across the chart to zoom. Markers show when queries and carves were launched and when the configuration changed. They come from the audit log, so users who can't read the full audit log only see their own. A data table and an event list give the same information as text.
+* **Fleet activity** is a heatmap of events per hour over the last 24 hours for up to 50 nodes, the most recently seen ones, listed busiest first. Routine check-ins count as events. It can be shown as a table.
+
+**Fleet composition** shows nodes by platform. With several environments, select one to focus on it. The osquery version counts cover only the environments you can access.
+
+## Nodes table
+
+Drag a column border to resize it, or focus the border and use the arrow keys. Double-click the border or press Enter to reset all columns. Widths are saved in the browser.
+
 ## Environment inactivity
 
 Each environment config page can override the inactive-node threshold used by node filters, health, dashboard counts and inactive-node alerts. The default is inherited from the global `api/inactive_hours` setting, and the **Use global default** action removes the environment override.
+
+## Auto-archive
+
+Environment admins can turn on **Auto-archive** in the **Settings** tab of the environment config page, to archive nodes after 7 to 3650 days without a check-in. It is off by default. Before saving, it shows how many nodes would be archived within the hour. An archived node is removed from osctrl, and enrolls as a new node if it comes back. See [auto-archive](/usage/osctrl-cli/environment/#auto-archive) for which nodes are kept.
+
+## Configuration history
+
+The **History** tab of the environment config page lists the last 50 versions of the environment's osquery configuration, with who changed which sections and when. Environment admins can compare a version with the current configuration and restore it. A restore is recorded as a new version, so it can be undone. Flags are not part of the history. See [configuration history](/usage/osctrl-cli/environment/#configuration-history) for the CLI commands.
+
+## Query warnings
+
+The environment config page lists the saved scheduled and pack queries that osquery may not be able to run: broken SQL, empty queries, and tables or columns that osquery doesn't have. Pack discovery queries are checked too. The queries are never run, and a warning never stops a save.
+
+Tables are checked against the list in [`osquery.tablesFile`](/configuration/#osquery-configuration) plus the environment's ATC tables. The list has gaps, such as `yara`, and doesn't know the tables that [extensions](/usage/osquery-extensions/) add, so ignore a warning about a table you know is there. Only the first statement of a query is checked.
+
+## Query results
+
+The query page shows a progress bar with how many targeted nodes succeeded, returned an error or haven't answered. Results with `pid` and `parent` columns, such as `SELECT pid, parent, name, path, cmdline FROM processes`, can also be shown as a **Process tree** per host, as a diagram or a list. The tree covers the results on the current page. The diagram draws up to 400 processes; the list has them all.
+
+## Carve files chosen by a query
+
+When you don't know the exact path of a file, **Choose files with a query** on the new carve page opens the query editor with a template that carves every path an inner query returns, for example by hash:
+
+```sql
+SELECT * FROM carves
+WHERE carve = 1 AND path IN (
+  SELECT path FROM hash
+  WHERE path LIKE '/tmp/%'
+    AND sha256 = '<sha256>'
+);
+```
+
+Any on-demand query that selects from `carves` with `carve = 1` is recorded as a carve, and its files are listed with the other carves. It needs query access and the [full carve tier](/usage/rbac/#per-environment-access) in the environment.
 
 ## Node console
 
@@ -150,6 +197,14 @@ At v0.5.8 this is a management layer over the **existing single-SAML/single-OIDC
 ## Roles and access
 
 Navigation, pages and controls follow the signed-in user's [global roles and per-environment tiers](/usage/rbac/), read from `/api/v1/users/me`; the server stays authoritative. The **Users** page edits roles, query/carve tiers and tag grants, the **Tags** page marks tags sensitive, and the environment config page has a **Sensitive paths** tab.
+
+## Health
+
+With `healthEnabled`, the **Health** page shows component status and whether this release is up to date. Superusers can press **Check now** to repeat the version check, at most once a minute. The button is hidden with `versionCheck: false`.
+
+## Posture
+
+With `postureEnabled`, the **Posture** tab of a node has a **Risk by category** chart: the share of possible risk points in each category, where lower is better. It follows the checks selected for the score.
 
 ## Santa
 

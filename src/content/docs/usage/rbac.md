@@ -38,7 +38,11 @@ Each user has, per environment, a user level (paged node list and node logs), an
 | `standard` | Every node in the environment except sensitive ones. |
 | `full` | Every node, including sensitive nodes and sensitive carve paths. Env admins and superusers are always full. |
 
+An on-demand query whose SQL mentions the `carves` table needs the **full** carve tier in every target environment, on top of query access, because it can collect any file.
+
 The tier decides which nodes a query or carve is sent to, and which nodes the user sees in node lists, node detail, posture and query results (JSON and CSV, from the DB and S3 log readers). A node outside the caller's tier returns the same 404 as a node that doesn't exist, and naming one explicitly as a target creates nothing. A query that spans environments is judged against the caller's **lowest** tier among them.
+
+Only env admins can see or restore an environment's [configuration history](/usage/osctrl-cli/environment/#configuration-history) and set its [auto-archive](/usage/osctrl-cli/environment/#auto-archive) policy.
 
 Set tiers with `osctrl-cli user change-permissions` / `reset-permissions` (`--query-tier`, `--carve-tier`, `--scope-tags`), from the **Users** page, or with `query_tier`, `carve_tier` and `scope_tags` on `POST /api/v1/users/{username}/permissions`. The legacy on/off flags still work: on grants standard (or keeps the current tier) and off sets none.
 
@@ -50,7 +54,7 @@ A tag marked **sensitive** makes every node carrying it reachable only at the fu
 
 Env admins set the flag on the **Tags** page, with `osctrl-cli tag add|edit --sensitive`, or with `"sensitive": true` on the tag API. Marking a tag sensitive removes it from every scope grant and cancels pending queries and carves from users who can no longer reach those nodes.
 
-Aggregate counts (dashboard stats, platform and version counts, query execution counts) still include sensitive nodes. The audit log and alert history stay fully visible to read-only admins.
+Aggregate counts (dashboard stats, platform and version counts, query execution counts) still include sensitive nodes, but only from environments the user can access. The audit log and alert history stay fully visible to read-only admins.
 
 ## Sensitive carve paths
 

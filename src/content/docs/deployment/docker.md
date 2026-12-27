@@ -1,6 +1,6 @@
 ---
 title: "Using Docker"
-description: "Run osctrl and all its components with Docker Compose: the development stack and the staging stack built from published images."
+description: "Run osctrl and all its components with Docker Compose: the development stack, the staging stack built from published images, and a stack that runs the Linux packages."
 sidebar:
   order: 2
 ---
@@ -19,7 +19,7 @@ make docker_dev_certs
 make docker_dev
 ```
 
-The first command creates the environment file used by Docker Compose. The second command generates a local self-signed certificate under `deploy/docker/conf/tls/`. The last command builds the images and starts the full `docker-compose-dev.yml` stack.
+The first command creates the environment file used by Docker Compose. The second command generates a local self-signed certificate under `deploy/docker/conf/tls/`. It is issued for `osctrl.example.com`; use `make docker_dev_certs BASE_DOMAIN=example.org` for another domain. To change anything else, copy `openssl.cnf.example` to `openssl.cnf` in that directory and edit it. The last command builds the images and starts the full `docker-compose-dev.yml` stack.
 
 Once it is running, open:
 
@@ -103,3 +103,36 @@ make docker_staging_check   # deployment contract tests, no daemon needed
 ```
 
 To change release, back up the database, edit `OSCTRL_VERSION` and run `make docker_staging`. Startup migrates the schema, so going back to an older tag is not a rollback; restore a backup instead. Don't use `docker_dev_clean` while keeping staging data: it matches every osctrl image and volume.
+
+## Packages (published Linux packages)
+
+`docker-compose-packages.yml` runs the development stack with osctrl installed from the signed repositories at [packages.osctrl.net](/deployment/packages/) instead of built from source. Use it to try the packages on a distribution before installing them. It shares the development stack's `.env` and certificate, and can run next to it.
+
+```bash
+cp .env.example .env         # if you don't have one
+make docker_dev_certs        # if you don't have a certificate
+make docker_packages         # Debian 12
+make docker_packages_check   # test the running stack end to end
+make docker_packages_down    # stop and delete its database
+```
+
+`PACKAGES_IMAGE` selects the distribution. Run `docker_packages_down` before switching to another one:
+
+```bash
+make docker_packages PACKAGES_IMAGE=almalinux:9
+```
+
+| `PACKAGES_IMAGE` | Repository | Single-machine `osctrl` package |
+| --- | --- | --- |
+| `debian:12` (default), `debian:13`, `ubuntu:22.04`, `ubuntu:24.04` | APT | Yes |
+| `almalinux:8`, `almalinux:9`, `fedora:latest` | dnf | No, there is no RPM for it |
+| `archlinux:latest` (amd64 only, emulated elsewhere) | pacman | On amd64 hosts only |
+
+| Surface | URL |
+| --- | --- |
+| Operator frontend and `/api/*` | `https://localhost:11444` (`PACKAGES_FRONTEND_PORT`) |
+| osquery TLS endpoint | `https://localhost:11443` (`PACKAGES_TLS_PORT`) |
+
+Where the single-machine package is available, the stack also runs it as `osctrl-single`: a privileged container running systemd, with its own PostgreSQL, Redis, nginx and osqueryd. Its ports are only reachable inside the container.
+
+`make docker_packages_build` reinstalls the packages to pick up a new release, and `make docker_packages_logs` follows the logs.

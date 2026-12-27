@@ -204,6 +204,16 @@ GLOBAL OPTIONS:
    --version, -v                      Print version information
 ```
 
+### Carve files chosen by a query
+
+To carve files without knowing their exact path, run a query that selects from the `carves` table with `carve = 1`. osquery collects every path the inner query returns:
+
+```bash
+osctrl-cli query run -e dev -p linux -q "SELECT * FROM carves WHERE carve = 1 AND path IN (SELECT path FROM hash WHERE path LIKE '/tmp/%' AND sha256 = '<sha256>')"
+```
+
+It gets a `carve_` name and shows up in `carve list-queries`, not in the query list. A node can return several files or none. The carve completes once every node has answered and every file has arrived. Through the API it needs query access and the [full carve tier](/usage/rbac/#per-environment-access).
+
 ## List carves
 
 ```properties

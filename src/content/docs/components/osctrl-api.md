@@ -24,6 +24,7 @@ It also exposes two newer operator-facing surfaces when enabled:
 * Optionally reads dashboard, node list, audit log, posture and vulnerability data from a [database read replica](/configuration/#read-replica).
 * `/api/v1/mcp` hosts the authenticated MCP endpoint when `mcp.enabled` is true, using the caller's normal token, permissions and audit trail.
 
+* `/api/v1/environments/config-versions/{env}` lists, shows and restores earlier versions of an environment's osquery configuration, and `/api/v1/environments/auto-archive/{env}` reads and sets its auto-archive policy. Both need env admin.
 * `/api/v1/group-mappings` maps [IdP groups to roles and environment permissions](/usage/auth-providers/#access-from-idp-groups).
 * `/api/v1/carves/{env}/orphans` reports S3 carve objects that no carve references (report-only; see [osctrl-cli carve orphans](/usage/osctrl-cli/carve/#carve-orphans)).
 
@@ -44,9 +45,10 @@ Use `/livez` for liveness so a database or Redis outage doesn't restart every re
 
 * **Migrations.** At startup, before serving, osctrl-api applies pending [database migrations](/configuration/#schema-migrations) and exits if one fails.
 * **Data retention.** Once at startup and then daily, it prunes completed carves, Santa events, completed query metadata and inactive console and file-explorer sessions as set by the [retention settings](/configuration/#data-retention). All but Santa events default to keeping data forever.
+* **Auto-archive.** At startup and then every hour, it archives the nodes that stopped checking in, in the environments that have an [auto-archive policy](/usage/osctrl-cli/environment/#auto-archive).
 * **Rate limits.** Login, pre-auth and service-config apply limits are [shared through Redis](/configuration/#rate-limits-configuration) across replicas.
 * **Observability.** Optional [Prometheus metrics](/components/metrics/#osctrl-api-metrics) on a separate listener (port `9091` by default) and OpenTelemetry tracing.
-* **Version check.** At startup, and daily for the health page, it asks `stats.osctrl.net` for the suggested release. [`versionCheck: false`](/configuration/#service-configuration) turns this off.
+* **Version check.** At startup, and daily for the health page, it asks `stats.osctrl.net`, or the mirror set in [`versionCheckURL`](/configuration/#service-configuration), for the suggested release. `versionCheck: false` turns this off. With `healthEnabled`, a superuser can also run it with `POST /api/v1/health/version-check`, at most once a minute per osctrl-api process (429 otherwise). A failed check returns 502 and keeps the previous result.
 
 ## Request limits
 

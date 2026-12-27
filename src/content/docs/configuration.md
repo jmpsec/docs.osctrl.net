@@ -97,6 +97,7 @@ service:
   alertsEnabled: false                 # Enable the alerting subsystem (routes, tables, ingest)
   healthEnabled: false               # Enable component health/status reporting
   versionCheck: true                 # Check stats.osctrl.net for the suggested release
+  versionCheckURL: "https://stats.osctrl.net/version_data.json" # Where the version check fetches release data
   vulnEnabled: false                 # Enable vulnerability monitoring (restart required)
   baselineEnabled: false             # Enable baseline drift detection (restart required)
   santaEnabled: false                # Enable the Santa sync server (restart required)
@@ -124,7 +125,8 @@ service:
 * `logSinksEnabled` and `authProvidersEnabled` default to `true` and gate the newer [Log Sinks](/components/osctrl-frontend/#log-sinks) and [Auth Providers](/components/osctrl-frontend/#auth-providers) API routes and frontend sections, independently of `serviceConfigEnabled`.
 * `alertsEnabled` defaults to `false` (unlike the two above) and gates the [Alerts](/components/osctrl-frontend/#alerts) subsystem end to end: with it off, no alert tables are created, no routes are registered, and there's no ingest overhead. **Changing it requires a service restart** — both `osctrl-api` and `osctrl-tls` wire their alert routes/ingest hooks at boot.
 * `healthEnabled` turns on service heartbeats and `/api/v1/health/status`.
-* `versionCheck` (default `true`; flag `--version-check`, env `SERVICE_VERSION_CHECK`) lets both services request `https://stats.osctrl.net/version_data.json` at startup and log whether the build is at least the suggested release. With `healthEnabled`, osctrl-api also repeats it daily for the health page. Set it to `false` on hosts without outbound internet access; the health page then shows the check as not run.
+* `versionCheck` (default `true`; flag `--version-check`, env `SERVICE_VERSION_CHECK`) lets both services fetch `versionCheckURL` at startup and log whether the build is at least the suggested release. With `healthEnabled`, osctrl-api also repeats it daily for the health page, where a superuser can run it with **Check now**. Set it to `false` on hosts without outbound internet access; the health page then shows the check as not run.
+* `versionCheckURL` (default `https://stats.osctrl.net/version_data.json`; flag `--version-check-url`, env `SERVICE_VERSION_CHECK_URL`) points the version check at another address, such as an internal mirror. It must be an absolute `http` or `https` URL, or the service refuses to start. Empty means the default, and it is not used with `versionCheck: false`.
 * `vulnEnabled` turns on [vulnerability monitoring](/usage/vulnerabilities/). On `osctrl-tls` it stores software inventory; on `osctrl-api` it also registers the `/api/v1/vulnerabilities` routes and downloads OSV and CISA KEV data. When off, no tables are created and nothing is downloaded. **Requires a restart.** The feed settings (`vulnOSVURL`, `vulnKEVURL`, `vulnEcosystems`, `vulnSyncHours`, `vulnRetentionDays`, `vulnMaxDownloadMB`, `vulnNVDEnabled`, `vulnNVDURL`) are read by `osctrl-api` only; set the optional NVD API key through `VULN_NVD_API_KEY`, never in YAML.
 * `baselineEnabled` turns on [baseline drift detection](/usage/baselines/). Set it on both `osctrl-tls` (stores results and compares nodes) and `osctrl-api` (routes and Baselines page). When off, no tables are created and no routes are registered. **Requires a restart.**
 * `santaEnabled` turns on the [Santa sync server](/usage/santa/). Set it on both `osctrl-tls` (sync protocol) and `osctrl-api` (management API and Santa page). When off, no Santa tables are created and no routes are registered. **Requires a restart.** The [Santa risk checks](/usage/santa/#risk-checks) (`santaVirusTotalThreshold`, `santaRiskTTLHours`, `santaRiskTimeoutSeconds`) are read by `osctrl-api` only; set the VirusTotal key and the webhook URL and secret through `SANTA_VIRUSTOTAL_KEY`, `SANTA_RISK_WEBHOOK_URL` and `SANTA_RISK_WEBHOOK_SECRET` rather than YAML (they are never stored in `service_config`).
@@ -173,6 +175,8 @@ db:
     maxIdleConns: 0
     maxOpenConns: 0
 ```
+
+Release binaries and Docker images up to 0.7.2 can't open a SQLite database, because they are built without cgo and the SQLite driver needed it. Later builds use a driver that works without cgo, and existing database files keep working.
 
 ##### Read replica
 
@@ -580,6 +584,8 @@ Retention is set with database settings, not YAML. Each service seeds its values
 $ ./osctrl-cli --db settings update -s tls -n log_retention_days -t integer --integer 90
 ```
 
+Nodes that stop checking in are not covered by these settings. Each environment can archive them with its own [auto-archive](/usage/osctrl-cli/environment/#auto-archive) policy, which is off by default.
+
 ### Example Configuration Files
 
 #### osctrl-tls (tls.yaml)
@@ -697,6 +703,7 @@ Common flags:
 * `--alerts-enabled`: Enable the alerting subsystem (default `false`, requires a restart to change)
 * `--health-enabled`: Enable service health/status reporting
 * `--version-check`: Check for the suggested osctrl release at startup (default `true`; use `--version-check=false` without outbound internet access)
+* `--version-check-url`: URL the version check fetches release data from, such as an internal mirror
 * `--base-path`: Public URL prefix the frontend and API are served under (`osctrl-api` only)
 * `--vuln-enabled`: Enable [vulnerability monitoring](/usage/vulnerabilities/) (default `false`, requires a restart to change)
 * `--baseline-enabled`: Enable [baseline drift detection](/usage/baselines/) on `osctrl-tls` and `osctrl-api` (default `false`, requires a restart to change)
@@ -728,6 +735,7 @@ export SERVICE_POSTURE_ENABLED="true"
 export SERVICE_ALERTS_ENABLED="true"
 export SERVICE_HEALTH_ENABLED="true"
 export SERVICE_VERSION_CHECK="false"
+export SERVICE_VERSION_CHECK_URL="https://mirror.example.com/version_data.json"
 export SERVICE_BASELINE_ENABLED="true"
 export SERVICE_SANTA_ENABLED="true"
 export SERVICE_CONFIG_ENABLED="true"

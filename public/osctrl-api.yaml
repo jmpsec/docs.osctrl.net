@@ -3756,9 +3756,299 @@ paths:
       summary: Execute environment action
       tags:
         - environments
+  "/api/v1/environments/auto-archive/{env}":
+    get:
+      description: Returns after how many days without a check-in nodes are archived
+        (0 is off), how many nodes are past that now, and whether archiving is
+        paused because no node checked in during the last day.
+      parameters:
+        - description: Environment name or UUID
+          in: path
+          name: env
+          required: true
+          schema:
+            type: string
+        - description: Preview this many days (7 to 3650) instead of the saved policy
+          in: query
+          name: days
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/nodes.AutoArchive"
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+      security:
+        - ApiKeyAuth: []
+      summary: Get environment auto-archive policy
+      tags:
+        - environments
+    put:
+      description: Archives the nodes of an environment that did not check in for this
+        many days, starting within the hour. An archived node is deleted, and
+        enrolls as a new one if it comes back.
+      parameters:
+        - description: Environment name or UUID
+          in: path
+          name: env
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/handlers.AutoArchiveRequest"
+        description: "Days without a check-in: 7 to 3650, or 0 for off"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/nodes.AutoArchive"
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+      security:
+        - ApiKeyAuth: []
+      summary: Set environment auto-archive policy
+      tags:
+        - environments
+  "/api/v1/environments/config-versions/{env}":
+    get:
+      description: Returns the recorded versions of an environment's osquery
+        configuration, newest first, without their content. The newest 50 are
+        kept.
+      parameters:
+        - description: Environment name or UUID
+          in: path
+          name: env
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/environments.ConfigVersion"
+                type: array
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+      security:
+        - ApiKeyAuth: []
+      summary: List environment config versions
+      tags:
+        - environments
+  "/api/v1/environments/config-versions/{env}/version/{id}":
+    get:
+      description: Returns one recorded version of an environment's osquery
+        configuration with its content.
+      parameters:
+        - description: Environment name or UUID
+          in: path
+          name: env
+          required: true
+          schema:
+            type: string
+        - description: Version ID
+          in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/environments.ConfigVersion"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+      security:
+        - ApiKeyAuth: []
+      summary: Get environment config version
+      tags:
+        - environments
+  "/api/v1/environments/config-versions/{env}/version/{id}/restore":
+    post:
+      description: Makes a recorded version the environment's osquery configuration
+        again. Flags are not part of a version and stay as they are. The restore
+        is recorded as a new version.
+      parameters:
+        - description: Environment name or UUID
+          in: path
+          name: env
+          required: true
+          schema:
+            type: string
+        - description: Version ID
+          in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.EnvConfigResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+      security:
+        - ApiKeyAuth: []
+      summary: Restore environment config version
+      tags:
+        - environments
   "/api/v1/environments/config/{env}":
     get:
-      description: Returns raw osquery config sections for an environment.
+      description: Returns raw osquery config sections for an environment, with
+        warnings for the scheduled and pack queries osquery may not be able to
+        run.
       parameters:
         - description: Environment name or UUID
           in: path
@@ -3827,7 +4117,9 @@ paths:
       tags:
         - environments
     patch:
-      description: Updates raw osquery config sections for an environment.
+      description: Updates raw osquery config sections for an environment. Scheduled
+        and pack queries osquery may not be able to run are saved, and listed as
+        warnings in the response.
       parameters:
         - description: Environment name or UUID
           in: path
@@ -5514,6 +5806,53 @@ paths:
       security:
         - ApiKeyAuth: []
       summary: Deployment health
+      tags:
+        - health
+  /api/v1/health/version-check:
+    post:
+      description: Fetches the upstream release information and returns the updated
+        upgrade status. A failed check keeps the previous result. Superuser
+        only, at most one check per minute.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/health.UpgradeInfo"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "404":
+          description: Health reporting or version check disabled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "429":
+          description: Checked less than a minute ago
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+        "502":
+          description: Upstream check failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/types.ApiErrorResponse"
+      security:
+        - ApiKeyAuth: []
+      summary: Check for new releases now
       tags:
         - health
   /api/v1/log-sinks:
@@ -8989,7 +9328,9 @@ paths:
       tags:
         - queries
     post:
-      description: Starts a new distributed query.
+      description: Starts a new distributed query. SQL that selects from the carves
+        table with carve = 1 is recorded as a file carve and needs full carve
+        access.
       parameters:
         - description: Environment name or UUID
           in: path
@@ -13706,7 +14047,8 @@ paths:
         - stats
   /api/v1/stats/osquery-versions:
     get:
-      description: Returns fleet-wide osquery version counts.
+      description: Returns osquery version counts across the environments the user can
+        access.
       responses:
         "200":
           description: OK
@@ -15750,6 +16092,38 @@ components:
         status:
           type: string
       type: object
+    environments.ConfigVersion:
+      properties:
+        atc:
+          type: string
+        changed:
+          description: Changed lists the sections that differ from the version before it.
+          type: string
+        created_at:
+          type: string
+        decorators:
+          type: string
+        environment_id:
+          type: integer
+        id:
+          type: integer
+        options:
+          type: string
+        packs:
+          type: string
+        restored_from:
+          description: RestoredFrom is the version this one brought back, 0 for an edit.
+          type: integer
+        schedule:
+          type: string
+        username:
+          description: >-
+            Username is empty for a state found already in place, not recorded
+            when
+
+            it was written.
+          type: string
+      type: object
     environments.EnvironmentPackage:
       properties:
         architecture:
@@ -15900,6 +16274,17 @@ components:
           type: integer
         query:
           type: integer
+      type: object
+    handlers.AutoArchiveRequest:
+      properties:
+        days:
+          description: "Days without a check-in after which nodes are archived: 7 to 3650,
+            or 0 for off"
+          maximum: 3650
+          minimum: 0
+          type: integer
+      required:
+        - days
       type: object
     handlers.ChangeDecision:
       properties:
@@ -16369,8 +16754,8 @@ components:
             them
           type: boolean
         risk_checks:
-          description: '"" runs the service-wide risk checks, "none" none, "env" the
-            environment''s own. Changing any risk field requires superuser'
+          description: "\"\" runs the service-wide risk checks, \"none\" none, \"env\" the
+            environment's own. Changing any risk field requires superuser"
           type: string
         risk_clear_virustotal_key:
           description: Remove the stored VirusTotal key
@@ -17020,6 +17405,9 @@ components:
             API and TLS expose the per-service versions behind Skew so the page
             can name both sides of a mismatch.
           type: string
+        check_enabled:
+          description: CheckEnabled reports whether an on-demand check can be requested.
+          type: boolean
         checked:
           type: boolean
         checked_at:
@@ -17038,6 +17426,22 @@ components:
           type: string
         up_to_date:
           type: boolean
+      type: object
+    nodes.AutoArchive:
+      properties:
+        days:
+          description: Days without a check-in after which a node is archived; 0 is off.
+          type: integer
+        paused:
+          description: >-
+            Paused is set when there are stale nodes but no node of the
+            environment
+
+            checked in during the last day, so none are archived.
+          type: boolean
+        stale_nodes:
+          description: StaleNodes is how many nodes are past that now.
+          type: integer
       type: object
     nodes.OsqueryNode:
       properties:
@@ -18772,6 +19176,15 @@ components:
           type: string
         schedule:
           type: string
+        warnings:
+          description: >-
+            Warnings are the scheduled and pack queries osquery may not be able
+            to
+
+            run. They never stop a configuration from being saved.
+          items:
+            $ref: "#/components/schemas/types.QueryWarning"
+          type: array
       type: object
     types.EnvCreateRequest:
       properties:
@@ -19638,6 +20051,17 @@ components:
         type:
           type: string
         value:
+          type: string
+      type: object
+    types.QueryWarning:
+      properties:
+        pack:
+          type: string
+        problem:
+          type: string
+        query:
+          type: string
+        section:
           type: string
       type: object
     types.SavedQueriesPagedResponse:

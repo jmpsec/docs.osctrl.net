@@ -27,6 +27,8 @@ COMMANDS:
    add-query-to-pack       Add a new query to the given query pack
    remove-query-from-pack  Remove query from the given query pack
    import-config           Import an osquery configuration file, replacing each section it has
+   auto-archive            Show or set after how many days without a check-in the nodes of an environment are archived
+   config-history          List, show and restore earlier osquery configurations of an environment
    node-actions            Node enroll actions for an environment
    delete, d               Delete an existing TLS environment
    show, s                 Show a TLS environment
@@ -163,7 +165,7 @@ USAGE:
    osctrl-cli environment add-posture-queries [options]
 
 DESCRIPTION:
-   In API mode the edit is read-modify-write: the CLI reads the whole section, changes it and writes the whole section back. It is not atomic: a change saved by someone else in between (for example in the UI) is overwritten. With --db the edit cannot invalidate the shared Redis environment cache, so osctrl-api and osctrl-tls may keep serving the old environment for up to 5 minutes (60 while the database is degraded); API mode invalidates immediately.
+   In API mode the edit is read-modify-write: the CLI reads the whole section, changes it and writes the whole section back. It is not atomic: a change saved by someone else in between (for example in the UI) is overwritten. Scheduled and pack queries osquery may not be able to run are saved, with a warning on stderr; with --db only their SQL syntax is checked, not their tables and columns. With --db the edit cannot invalidate the shared Redis environment cache, so osctrl-api and osctrl-tls may keep serving the old environment for up to 5 minutes (60 while the database is degraded); API mode invalidates immediately.
 
 OPTIONS:
    --name string, -n string     Environment name to be updated
@@ -204,7 +206,7 @@ USAGE:
    osctrl-cli environment add-scheduled-query [options]
 
 DESCRIPTION:
-   In API mode the edit is read-modify-write: the CLI reads the whole section, changes it and writes the whole section back. It is not atomic: a change saved by someone else in between (for example in the UI) is overwritten. With --db the edit cannot invalidate the shared Redis environment cache, so osctrl-api and osctrl-tls may keep serving the old environment for up to 5 minutes (60 while the database is degraded); API mode invalidates immediately.
+   In API mode the edit is read-modify-write: the CLI reads the whole section, changes it and writes the whole section back. It is not atomic: a change saved by someone else in between (for example in the UI) is overwritten. Scheduled and pack queries osquery may not be able to run are saved, with a warning on stderr; with --db only their SQL syntax is checked, not their tables and columns. With --db the edit cannot invalidate the shared Redis environment cache, so osctrl-api and osctrl-tls may keep serving the old environment for up to 5 minutes (60 while the database is degraded); API mode invalidates immediately.
 
 OPTIONS:
    --name string, -n string        Environment name to be updated
@@ -246,7 +248,7 @@ USAGE:
    osctrl-cli environment remove-scheduled-query [options]
 
 DESCRIPTION:
-   In API mode the edit is read-modify-write: the CLI reads the whole section, changes it and writes the whole section back. It is not atomic: a change saved by someone else in between (for example in the UI) is overwritten. With --db the edit cannot invalidate the shared Redis environment cache, so osctrl-api and osctrl-tls may keep serving the old environment for up to 5 minutes (60 while the database is degraded); API mode invalidates immediately.
+   In API mode the edit is read-modify-write: the CLI reads the whole section, changes it and writes the whole section back. It is not atomic: a change saved by someone else in between (for example in the UI) is overwritten. Scheduled and pack queries osquery may not be able to run are saved, with a warning on stderr; with --db only their SQL syntax is checked, not their tables and columns. With --db the edit cannot invalidate the shared Redis environment cache, so osctrl-api and osctrl-tls may keep serving the old environment for up to 5 minutes (60 while the database is degraded); API mode invalidates immediately.
 
 OPTIONS:
    --name string, -n string        Environment name to be updated
@@ -286,7 +288,7 @@ USAGE:
    osctrl-cli environment add-osquery-option [options]
 
 DESCRIPTION:
-   In API mode the edit is read-modify-write: the CLI reads the whole section, changes it and writes the whole section back. It is not atomic: a change saved by someone else in between (for example in the UI) is overwritten. With --db the edit cannot invalidate the shared Redis environment cache, so osctrl-api and osctrl-tls may keep serving the old environment for up to 5 minutes (60 while the database is degraded); API mode invalidates immediately.
+   In API mode the edit is read-modify-write: the CLI reads the whole section, changes it and writes the whole section back. It is not atomic: a change saved by someone else in between (for example in the UI) is overwritten. Scheduled and pack queries osquery may not be able to run are saved, with a warning on stderr; with --db only their SQL syntax is checked, not their tables and columns. With --db the edit cannot invalidate the shared Redis environment cache, so osctrl-api and osctrl-tls may keep serving the old environment for up to 5 minutes (60 while the database is degraded); API mode invalidates immediately.
 
 OPTIONS:
    --name string, -n string          Environment name to be updated
@@ -327,7 +329,7 @@ USAGE:
    osctrl-cli environment remove-osquery-option [options]
 
 DESCRIPTION:
-   In API mode the edit is read-modify-write: the CLI reads the whole section, changes it and writes the whole section back. It is not atomic: a change saved by someone else in between (for example in the UI) is overwritten. With --db the edit cannot invalidate the shared Redis environment cache, so osctrl-api and osctrl-tls may keep serving the old environment for up to 5 minutes (60 while the database is degraded); API mode invalidates immediately.
+   In API mode the edit is read-modify-write: the CLI reads the whole section, changes it and writes the whole section back. It is not atomic: a change saved by someone else in between (for example in the UI) is overwritten. Scheduled and pack queries osquery may not be able to run are saved, with a warning on stderr; with --db only their SQL syntax is checked, not their tables and columns. With --db the edit cannot invalidate the shared Redis environment cache, so osctrl-api and osctrl-tls may keep serving the old environment for up to 5 minutes (60 while the database is degraded); API mode invalidates immediately.
 
 OPTIONS:
    --name string, -n string    Environment name to be updated
@@ -366,7 +368,7 @@ USAGE:
    osctrl-cli environment add-new-pack [options]
 
 DESCRIPTION:
-   In API mode the edit is read-modify-write: the CLI reads the whole section, changes it and writes the whole section back. It is not atomic: a change saved by someone else in between (for example in the UI) is overwritten. With --db the edit cannot invalidate the shared Redis environment cache, so osctrl-api and osctrl-tls may keep serving the old environment for up to 5 minutes (60 while the database is degraded); API mode invalidates immediately.
+   In API mode the edit is read-modify-write: the CLI reads the whole section, changes it and writes the whole section back. It is not atomic: a change saved by someone else in between (for example in the UI) is overwritten. Scheduled and pack queries osquery may not be able to run are saved, with a warning on stderr; with --db only their SQL syntax is checked, not their tables and columns. With --db the edit cannot invalidate the shared Redis environment cache, so osctrl-api and osctrl-tls may keep serving the old environment for up to 5 minutes (60 while the database is degraded); API mode invalidates immediately.
 
 OPTIONS:
    --name string, -n string      Environment name to be updated
@@ -407,7 +409,7 @@ USAGE:
    osctrl-cli environment add-local-pack [options]
 
 DESCRIPTION:
-   In API mode the edit is read-modify-write: the CLI reads the whole section, changes it and writes the whole section back. It is not atomic: a change saved by someone else in between (for example in the UI) is overwritten. With --db the edit cannot invalidate the shared Redis environment cache, so osctrl-api and osctrl-tls may keep serving the old environment for up to 5 minutes (60 while the database is degraded); API mode invalidates immediately.
+   In API mode the edit is read-modify-write: the CLI reads the whole section, changes it and writes the whole section back. It is not atomic: a change saved by someone else in between (for example in the UI) is overwritten. Scheduled and pack queries osquery may not be able to run are saved, with a warning on stderr; with --db only their SQL syntax is checked, not their tables and columns. With --db the edit cannot invalidate the shared Redis environment cache, so osctrl-api and osctrl-tls may keep serving the old environment for up to 5 minutes (60 while the database is degraded); API mode invalidates immediately.
 
 OPTIONS:
    --name string, -n string       Environment name to be updated
@@ -448,7 +450,7 @@ USAGE:
    osctrl-cli environment remove-pack [options]
 
 DESCRIPTION:
-   In API mode the edit is read-modify-write: the CLI reads the whole section, changes it and writes the whole section back. It is not atomic: a change saved by someone else in between (for example in the UI) is overwritten. With --db the edit cannot invalidate the shared Redis environment cache, so osctrl-api and osctrl-tls may keep serving the old environment for up to 5 minutes (60 while the database is degraded); API mode invalidates immediately.
+   In API mode the edit is read-modify-write: the CLI reads the whole section, changes it and writes the whole section back. It is not atomic: a change saved by someone else in between (for example in the UI) is overwritten. Scheduled and pack queries osquery may not be able to run are saved, with a warning on stderr; with --db only their SQL syntax is checked, not their tables and columns. With --db the edit cannot invalidate the shared Redis environment cache, so osctrl-api and osctrl-tls may keep serving the old environment for up to 5 minutes (60 while the database is degraded); API mode invalidates immediately.
 
 OPTIONS:
    --name string, -n string  Environment name to be updated
@@ -488,7 +490,7 @@ USAGE:
    osctrl-cli environment add-query-to-pack [options]
 
 DESCRIPTION:
-   In API mode the edit is read-modify-write: the CLI reads the whole section, changes it and writes the whole section back. It is not atomic: a change saved by someone else in between (for example in the UI) is overwritten. With --db the edit cannot invalidate the shared Redis environment cache, so osctrl-api and osctrl-tls may keep serving the old environment for up to 5 minutes (60 while the database is degraded); API mode invalidates immediately.
+   In API mode the edit is read-modify-write: the CLI reads the whole section, changes it and writes the whole section back. It is not atomic: a change saved by someone else in between (for example in the UI) is overwritten. Scheduled and pack queries osquery may not be able to run are saved, with a warning on stderr; with --db only their SQL syntax is checked, not their tables and columns. With --db the edit cannot invalidate the shared Redis environment cache, so osctrl-api and osctrl-tls may keep serving the old environment for up to 5 minutes (60 while the database is degraded); API mode invalidates immediately.
 
 OPTIONS:
    --name string, -n string        Environment name to be updated
@@ -531,7 +533,7 @@ USAGE:
    osctrl-cli environment remove-query-from-pack [options]
 
 DESCRIPTION:
-   In API mode the edit is read-modify-write: the CLI reads the whole section, changes it and writes the whole section back. It is not atomic: a change saved by someone else in between (for example in the UI) is overwritten. With --db the edit cannot invalidate the shared Redis environment cache, so osctrl-api and osctrl-tls may keep serving the old environment for up to 5 minutes (60 while the database is degraded); API mode invalidates immediately.
+   In API mode the edit is read-modify-write: the CLI reads the whole section, changes it and writes the whole section back. It is not atomic: a change saved by someone else in between (for example in the UI) is overwritten. Scheduled and pack queries osquery may not be able to run are saved, with a warning on stderr; with --db only their SQL syntax is checked, not their tables and columns. With --db the edit cannot invalidate the shared Redis environment cache, so osctrl-api and osctrl-tls may keep serving the old environment for up to 5 minutes (60 while the database is degraded); API mode invalidates immediately.
 
 OPTIONS:
    --name string, -n string        Environment name to be updated
@@ -565,6 +567,8 @@ GLOBAL OPTIONS:
 
 Loads an existing osquery configuration file into an environment. Each section in the file replaces the stored one; sections it doesn't have are left as they are. The whole file is validated first, so nothing is changed if any part is rejected.
 
+This and the other commands that edit the schedule or packs save queries osquery may not be able to run, and print a warning for each one on stderr. API mode also checks tables and columns; `--db` mode only checks SQL syntax.
+
 ```properties
 $ ./osctrl-cli environment import-config -h
 NAME:
@@ -574,7 +578,7 @@ USAGE:
    osctrl-cli environment import-config [options]
 
 DESCRIPTION:
-   The file requires strict JSON without comments. Accepted sections are options, schedule, packs, decorators, and auto_table_construction; other osquery keys (file_paths, yara, events, views) fail validation. With --db the edit cannot invalidate the shared Redis environment cache, so osctrl-api and osctrl-tls may keep serving the old environment for up to 5 minutes (60 while the database is degraded); API mode invalidates immediately.
+   The file requires strict JSON without comments. Accepted sections are options, schedule, packs, decorators, and auto_table_construction; other osquery keys (file_paths, yara, events, views) fail validation. Scheduled and pack queries osquery may not be able to run are saved, with a warning on stderr; with --db only their SQL syntax is checked, not their tables and columns. With --db the edit cannot invalidate the shared Redis environment cache, so osctrl-api and osctrl-tls may keep serving the old environment for up to 5 minutes (60 while the database is degraded); API mode invalidates immediately.
 
 OPTIONS:
    --name string, -n string  Environment name to be updated
@@ -605,6 +609,227 @@ GLOBAL OPTIONS:
 
 ```bash
 osctrl-cli environment import-config -n dev -f osquery.conf
+```
+
+## Auto-archive
+
+Archives the nodes of an environment that stop checking in. It is off until an environment admin sets it, with this command, the [config page](/components/osctrl-frontend/#auto-archive) or `PUT /api/v1/environments/auto-archive/{env}`.
+
+```properties
+$ ./osctrl-cli environment auto-archive -h
+NAME:
+   osctrl-cli environment auto-archive - Show or set after how many days without a check-in the nodes of an environment are archived
+
+USAGE:
+   osctrl-cli environment auto-archive [options]
+
+DESCRIPTION:
+   osctrl-api archives stale nodes every hour. An archived node is deleted, and enrolls as a new one if it comes back. Nothing is archived while no node of the environment checked in during the last day.
+
+OPTIONS:
+   --name string, -n string  Environment name or UUID
+   --days int                Days without a check-in (7 to 3650), or 0 to turn it off (default: 0)
+   --preview                 Only count the nodes --days would archive, without saving
+   --help, -h                show help
+
+GLOBAL OPTIONS:
+   --db, -d                           Connect to local osctrl DB using YAML config file (required by db-only commands: settings add, settings delete). DB-mode environment edits do not invalidate the shared Redis environment cache: osctrl-api/osctrl-tls may serve the old environment for up to 5 minutes. Query and carve runs clear the osctrl-tls query dispatch cache only when the --db-file has a redis section; otherwise nodes may get them up to 2 minutes late [$DB_CONFIG]
+   --api, -a                          Connect to remote osctrl using JSON config file (the default; every command except settings add/delete also works with --db; ignored when --db is set) [$API_CONFIG]
+   --api-file FILE, -A FILE           Load API JSON configuration from FILE (default: "osctrl-api.json") [$API_CONFIG_FILE]
+   --api-url string, -U string        The URL for osctrl API to be used [$API_URL]
+   --api-token string, -T string      Token to authenticate with the osctrl API [$API_TOKEN]
+   --db-file FILE, -D FILE            Load DB YAML configuration from FILE [$DB_CONFIG_FILE]
+   --db-host string                   Backend host to be connected to (default: "127.0.0.1") [$DB_HOST]
+   --db-port int                      Backend port to be connected to (default: 5432) [$DB_PORT]
+   --db-name string                   Database name to be used in the backend (default: "osctrl") [$DB_NAME]
+   --db-user string                   Username to be used for the backend (default: "postgres") [$DB_USER]
+   --db-pass string                   Password to be used for the backend (default: "postgres") [$DB_PASS]
+   --db-max-idle-conns int            Maximum number of connections in the idle connection pool (default: 20) [$DB_MAX_IDLE_CONNS]
+   --db-max-open-conns int            Maximum number of open connections to the database (default: 100) [$DB_MAX_OPEN_CONNS]
+   --db-conn-max-lifetime int         Maximum amount of time a connection may be reused (default: 30) [$DB_CONN_MAX_LIFETIME]
+   --insecure, -i                     Allow insecure server connections when using SSL
+   --verbose, -V                      Increase output verbosity for debugging
+   --output-format string, -o string  Format to be used for data output (default: "pretty") [$OUTPUT_FORMAT]
+   --silent, -s                       Silent mode: suppress output and skip confirmation prompts
+   --version, -v                      Print version information
+```
+
+Without `--days` it shows the current policy. Preview a value before saving it:
+
+```bash
+osctrl-cli environment auto-archive -n dev --days 90 --preview
+osctrl-cli environment auto-archive -n dev --days 90
+osctrl-cli environment auto-archive -n dev --days 0   # turn it off
+```
+
+* osctrl-api checks every hour and archives nodes the way a manual delete does: it keeps a copy in the archive table, deletes the node, revokes its key and removes its overrides. Each one gets an audit log entry.
+* A host that comes back enrolls as a new node.
+* A node that enrolled within the limit is kept, and so is one that still counts as active under the environment's inactive-hours threshold.
+* Nothing is archived while no node of the environment has checked in during the last day, since an outage makes every node look stale. The policy then shows as paused.
+
+## Configuration history
+
+Every change to an environment's options, schedule, packs, decorators or ATC is kept as a version, whether it comes from the frontend, the API or the CLI. The newest 50 versions of each environment are kept. Flags are not part of a version.
+
+```properties
+$ ./osctrl-cli environment config-history -h
+NAME:
+   osctrl-cli environment config-history - List, show and restore earlier osquery configurations of an environment
+
+USAGE:
+   osctrl-cli environment config-history [command [command options]]
+
+COMMANDS:
+   list, l  List the recorded configuration versions, newest first
+   show, s  Print a version as an osquery configuration file
+   restore  Make a version the configuration of the environment again
+
+OPTIONS:
+   --help, -h  show help
+
+GLOBAL OPTIONS:
+   --db, -d                           Connect to local osctrl DB using YAML config file (required by db-only commands: settings add, settings delete). DB-mode environment edits do not invalidate the shared Redis environment cache: osctrl-api/osctrl-tls may serve the old environment for up to 5 minutes. Query and carve runs clear the osctrl-tls query dispatch cache only when the --db-file has a redis section; otherwise nodes may get them up to 2 minutes late [$DB_CONFIG]
+   --api, -a                          Connect to remote osctrl using JSON config file (the default; every command except settings add/delete also works with --db; ignored when --db is set) [$API_CONFIG]
+   --api-file FILE, -A FILE           Load API JSON configuration from FILE (default: "osctrl-api.json") [$API_CONFIG_FILE]
+   --api-url string, -U string        The URL for osctrl API to be used [$API_URL]
+   --api-token string, -T string      Token to authenticate with the osctrl API [$API_TOKEN]
+   --db-file FILE, -D FILE            Load DB YAML configuration from FILE [$DB_CONFIG_FILE]
+   --db-host string                   Backend host to be connected to (default: "127.0.0.1") [$DB_HOST]
+   --db-port int                      Backend port to be connected to (default: 5432) [$DB_PORT]
+   --db-name string                   Database name to be used in the backend (default: "osctrl") [$DB_NAME]
+   --db-user string                   Username to be used for the backend (default: "postgres") [$DB_USER]
+   --db-pass string                   Password to be used for the backend (default: "postgres") [$DB_PASS]
+   --db-max-idle-conns int            Maximum number of connections in the idle connection pool (default: 20) [$DB_MAX_IDLE_CONNS]
+   --db-max-open-conns int            Maximum number of open connections to the database (default: 100) [$DB_MAX_OPEN_CONNS]
+   --db-conn-max-lifetime int         Maximum amount of time a connection may be reused (default: 30) [$DB_CONN_MAX_LIFETIME]
+   --insecure, -i                     Allow insecure server connections when using SSL
+   --verbose, -V                      Increase output verbosity for debugging
+   --output-format string, -o string  Format to be used for data output (default: "pretty") [$OUTPUT_FORMAT]
+   --silent, -s                       Silent mode: suppress output and skip confirmation prompts
+   --version, -v                      Print version information
+```
+
+### List configuration versions
+
+Shows who made each change, which sections changed, and which version a restore brought back. The user is empty for a configuration that was already in place before the first recorded change.
+
+```properties
+$ ./osctrl-cli environment config-history list -h
+NAME:
+   osctrl-cli environment config-history list - List the recorded configuration versions, newest first
+
+USAGE:
+   osctrl-cli environment config-history list [options]
+
+OPTIONS:
+   --name string, -n string  Environment name or UUID
+   --help, -h                show help
+
+GLOBAL OPTIONS:
+   --db, -d                           Connect to local osctrl DB using YAML config file (required by db-only commands: settings add, settings delete). DB-mode environment edits do not invalidate the shared Redis environment cache: osctrl-api/osctrl-tls may serve the old environment for up to 5 minutes. Query and carve runs clear the osctrl-tls query dispatch cache only when the --db-file has a redis section; otherwise nodes may get them up to 2 minutes late [$DB_CONFIG]
+   --api, -a                          Connect to remote osctrl using JSON config file (the default; every command except settings add/delete also works with --db; ignored when --db is set) [$API_CONFIG]
+   --api-file FILE, -A FILE           Load API JSON configuration from FILE (default: "osctrl-api.json") [$API_CONFIG_FILE]
+   --api-url string, -U string        The URL for osctrl API to be used [$API_URL]
+   --api-token string, -T string      Token to authenticate with the osctrl API [$API_TOKEN]
+   --db-file FILE, -D FILE            Load DB YAML configuration from FILE [$DB_CONFIG_FILE]
+   --db-host string                   Backend host to be connected to (default: "127.0.0.1") [$DB_HOST]
+   --db-port int                      Backend port to be connected to (default: 5432) [$DB_PORT]
+   --db-name string                   Database name to be used in the backend (default: "osctrl") [$DB_NAME]
+   --db-user string                   Username to be used for the backend (default: "postgres") [$DB_USER]
+   --db-pass string                   Password to be used for the backend (default: "postgres") [$DB_PASS]
+   --db-max-idle-conns int            Maximum number of connections in the idle connection pool (default: 20) [$DB_MAX_IDLE_CONNS]
+   --db-max-open-conns int            Maximum number of open connections to the database (default: 100) [$DB_MAX_OPEN_CONNS]
+   --db-conn-max-lifetime int         Maximum amount of time a connection may be reused (default: 30) [$DB_CONN_MAX_LIFETIME]
+   --insecure, -i                     Allow insecure server connections when using SSL
+   --verbose, -V                      Increase output verbosity for debugging
+   --output-format string, -o string  Format to be used for data output (default: "pretty") [$OUTPUT_FORMAT]
+   --silent, -s                       Silent mode: suppress output and skip confirmation prompts
+   --version, -v                      Print version information
+```
+
+### Show configuration version
+
+Prints a version as an osquery configuration file, which [`import-config`](#import-osquery-configuration) accepts.
+
+```properties
+$ ./osctrl-cli environment config-history show -h
+NAME:
+   osctrl-cli environment config-history show - Print a version as an osquery configuration file
+
+USAGE:
+   osctrl-cli environment config-history show [options]
+
+OPTIONS:
+   --name string, -n string  Environment name or UUID
+   --id uint                 Version ID (default: 0)
+   --help, -h                show help
+
+GLOBAL OPTIONS:
+   --db, -d                           Connect to local osctrl DB using YAML config file (required by db-only commands: settings add, settings delete). DB-mode environment edits do not invalidate the shared Redis environment cache: osctrl-api/osctrl-tls may serve the old environment for up to 5 minutes. Query and carve runs clear the osctrl-tls query dispatch cache only when the --db-file has a redis section; otherwise nodes may get them up to 2 minutes late [$DB_CONFIG]
+   --api, -a                          Connect to remote osctrl using JSON config file (the default; every command except settings add/delete also works with --db; ignored when --db is set) [$API_CONFIG]
+   --api-file FILE, -A FILE           Load API JSON configuration from FILE (default: "osctrl-api.json") [$API_CONFIG_FILE]
+   --api-url string, -U string        The URL for osctrl API to be used [$API_URL]
+   --api-token string, -T string      Token to authenticate with the osctrl API [$API_TOKEN]
+   --db-file FILE, -D FILE            Load DB YAML configuration from FILE [$DB_CONFIG_FILE]
+   --db-host string                   Backend host to be connected to (default: "127.0.0.1") [$DB_HOST]
+   --db-port int                      Backend port to be connected to (default: 5432) [$DB_PORT]
+   --db-name string                   Database name to be used in the backend (default: "osctrl") [$DB_NAME]
+   --db-user string                   Username to be used for the backend (default: "postgres") [$DB_USER]
+   --db-pass string                   Password to be used for the backend (default: "postgres") [$DB_PASS]
+   --db-max-idle-conns int            Maximum number of connections in the idle connection pool (default: 20) [$DB_MAX_IDLE_CONNS]
+   --db-max-open-conns int            Maximum number of open connections to the database (default: 100) [$DB_MAX_OPEN_CONNS]
+   --db-conn-max-lifetime int         Maximum amount of time a connection may be reused (default: 30) [$DB_CONN_MAX_LIFETIME]
+   --insecure, -i                     Allow insecure server connections when using SSL
+   --verbose, -V                      Increase output verbosity for debugging
+   --output-format string, -o string  Format to be used for data output (default: "pretty") [$OUTPUT_FORMAT]
+   --silent, -s                       Silent mode: suppress output and skip confirmation prompts
+   --version, -v                      Print version information
+```
+
+### Restore configuration version
+
+Restoring is recorded as a new version, so it can be undone. The command doesn't ask for confirmation.
+
+```properties
+$ ./osctrl-cli environment config-history restore -h
+NAME:
+   osctrl-cli environment config-history restore - Make a version the configuration of the environment again
+
+USAGE:
+   osctrl-cli environment config-history restore [options]
+
+DESCRIPTION:
+   Flags are not part of a version and stay as they are. With --db the edit cannot invalidate the shared Redis environment cache, so osctrl-api and osctrl-tls may keep serving the old environment for up to 5 minutes (60 while the database is degraded); API mode invalidates immediately.
+
+OPTIONS:
+   --name string, -n string  Environment name or UUID
+   --id uint                 Version ID (default: 0)
+   --help, -h                show help
+
+GLOBAL OPTIONS:
+   --db, -d                           Connect to local osctrl DB using YAML config file (required by db-only commands: settings add, settings delete). DB-mode environment edits do not invalidate the shared Redis environment cache: osctrl-api/osctrl-tls may serve the old environment for up to 5 minutes. Query and carve runs clear the osctrl-tls query dispatch cache only when the --db-file has a redis section; otherwise nodes may get them up to 2 minutes late [$DB_CONFIG]
+   --api, -a                          Connect to remote osctrl using JSON config file (the default; every command except settings add/delete also works with --db; ignored when --db is set) [$API_CONFIG]
+   --api-file FILE, -A FILE           Load API JSON configuration from FILE (default: "osctrl-api.json") [$API_CONFIG_FILE]
+   --api-url string, -U string        The URL for osctrl API to be used [$API_URL]
+   --api-token string, -T string      Token to authenticate with the osctrl API [$API_TOKEN]
+   --db-file FILE, -D FILE            Load DB YAML configuration from FILE [$DB_CONFIG_FILE]
+   --db-host string                   Backend host to be connected to (default: "127.0.0.1") [$DB_HOST]
+   --db-port int                      Backend port to be connected to (default: 5432) [$DB_PORT]
+   --db-name string                   Database name to be used in the backend (default: "osctrl") [$DB_NAME]
+   --db-user string                   Username to be used for the backend (default: "postgres") [$DB_USER]
+   --db-pass string                   Password to be used for the backend (default: "postgres") [$DB_PASS]
+   --db-max-idle-conns int            Maximum number of connections in the idle connection pool (default: 20) [$DB_MAX_IDLE_CONNS]
+   --db-max-open-conns int            Maximum number of open connections to the database (default: 100) [$DB_MAX_OPEN_CONNS]
+   --db-conn-max-lifetime int         Maximum amount of time a connection may be reused (default: 30) [$DB_CONN_MAX_LIFETIME]
+   --insecure, -i                     Allow insecure server connections when using SSL
+   --verbose, -V                      Increase output verbosity for debugging
+   --output-format string, -o string  Format to be used for data output (default: "pretty") [$OUTPUT_FORMAT]
+   --silent, -s                       Silent mode: suppress output and skip confirmation prompts
+   --version, -v                      Print version information
+```
+
+```bash
+osctrl-cli environment config-history restore -n dev --id 42
 ```
 
 ## Node actions
