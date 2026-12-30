@@ -141,7 +141,7 @@ sudo systemctl restart osctrl-tls.service osctrl-api.service
 With the single-machine setup, restart `osctrl.target` instead.
 
 :::note
-Back up the database before upgrading. The services [migrate the schema](/configuration/#schema-migrations) at startup, and going back to an older release means restoring that backup.
+[Back up the database](/usage/osctrl-cli/backup/) before upgrading. The services [migrate the schema](/configuration/#schema-migrations) at startup, and going back to an older release means restoring that backup.
 :::
 
 Removing a package stops and disables its service and keeps the `osctrl` user. The database is never deleted. Purging the `osctrl` package also deletes the generated certificate and key.

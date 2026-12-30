@@ -12,13 +12,17 @@ sidebar:
 
 The backend component provides a centralized place where all the **osctrl** data is stored. In the diagram above, it is displayed with a [PostgreSQL](https://www.postgresql.org/) logo, and in fact, the default provisioning of **osctrl** does install PostgreSQL as backend. However, the code that handles database access uses [GORM](https://gorm.io/) so the changes to make **osctrl** work with a different backend solution would be minimal.
 
-PostgreSQL, MySQL and SQLite are supported. SQLite needs a build later than 0.7.2 if you use the released binaries or images; see [Database configuration](/configuration/#database-configuration).
+PostgreSQL, MySQL and SQLite are supported. SQLite needs 0.7.3 or later if you use the released binaries or images; see [Database configuration](/configuration/#database-configuration).
 
 Each component uses the backend differently but all of them have read/write operations.
 
 ## Schema migrations
 
 The schema is managed by versioned migrations recorded in the `schema_migrations` table. osctrl-api and osctrl-tls apply pending ones at startup, serialized by a database lock, and `osctrl-cli migrate` applies them by hand. See [Schema migrations](/configuration/#schema-migrations) and [osctrl-cli migrate](/usage/osctrl-cli/migrate/).
+
+## Backup and restore
+
+[`osctrl-cli backup`](/usage/osctrl-cli/backup/) copies the whole database, and carves in S3, to one file while the services keep running. `osctrl-cli restore` puts it into an empty database, which can be of another type.
 
 ## Data retention
 

@@ -28,6 +28,8 @@ osctrl-tls can send its alert rule node scans and osctrld Prometheus gauges to a
 
 Inside **osctrl** there can be *many* environments, like a typical environment where you have corporate and production systems. Then you would have one environment for corp, and another one for prod. The reasoning is, if you may need to distribute different configurations to the enrolled nodes, then you should use different environments.
 
+To send only some scheduled queries or packs to part of an environment, [limit them to tags](/usage/osctrl-cli/environment/#send-queries-only-to-tagged-hosts) instead of creating another environment.
+
 ## Enrolling osquery nodes
 
 As mentioned before, osquery nodes must be enrolled inside of an environment. In order to achieve that, osquery requires an enrolling secret that will be stored in disk. Also, and given that osquery communicates with **osctrl** using TLS, a certificate may also be needed.
@@ -77,7 +79,7 @@ For example, using the intervals of the flags above, where logs, configuration a
 
 * **Node keys** are 32 random bytes (64 hex characters), with nothing derived from the host or the enrollment time. Nodes enrolled before this change keep their old key until they re-enroll; re-enroll the fleet if those keys must be rotated.
 * **Shared node key cache.** Node keys are cached in Redis and shared by osctrl-api and every osctrl-tls replica, so deleting or re-enrolling a node revokes its old key everywhere at once. Changes made with `osctrl-cli --db` don't touch Redis, so an old key can stay valid for up to the 10-minute cache lifetime.
-* **Re-enrollment is scoped to the environment.** Enrolling with one environment's secret only finds and updates the node row in that environment, never a node with the same UUID in another one.
+* **Re-enrollment is scoped to the environment.** Enrolling with one environment's secret only finds and updates the node row in that environment, never a node with the same UUID in another one. A host that was archived in that environment [gets its tags and history back](/usage/osctrl-cli/node/#hosts-that-come-back).
 * **Unknown environments** get exactly the response a known environment gives to bad credentials (for example `200 {"node_invalid": true}` on config, log and query endpoints, 403 on enroll), so responses don't reveal which environment UUIDs exist. They are logged at debug level and counted in `osctrl_tls_unknown_environment_total`.
 * **Ingest budgets.** Log batches are stored before the node gets its answer, and batches in flight share a 256 MiB budget; when it is full the node gets 503 and retries (`osctrl_tls_log_backpressure_total`). Distributed query results have their own 256 MiB budget, so large results can't starve log ingestion.
 * **Log types.** The log endpoint accepts only `result` and `status` logs, the two osquery's TLS logger sends. Every other type (`query`, `carve.meta`, `carve.data`, `santa`) is a sink category osctrl emits itself, so a node sending one gets 400 and cannot forge it into the log sinks.

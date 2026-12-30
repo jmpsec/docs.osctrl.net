@@ -19,7 +19,7 @@ COMMANDS:
    expire, e        Mark a file carve query as expired
    run, r           Start a new carve for a file or a directory
    list, l          List file carves
-   orphans, o       Report S3 carve objects with no matching metadata (API mode only)
+   orphans, o       Report S3 carve objects with no matching metadata, and carves whose objects are missing (API mode only)
    list-queries, l  List file carves queries
 
 OPTIONS:
@@ -293,17 +293,18 @@ GLOBAL OPTIONS:
 
 ## Carve orphans
 
-Reports objects in the [S3 carver](/configuration/#carver-configuration) bucket whose keys no carve references (`carved_blocks` rows, or archived `carved_files`). The scan is report-only and never deletes anything.
+Reports objects in the [S3 carver](/configuration/#carver-configuration) bucket whose keys no carve references (`carved_blocks` rows, or archived `carved_files`). Since 0.7.3 it also reports the reverse: objects that carves reference and the bucket no longer has. The scan is report-only and never deletes anything.
 
 * API mode only, and needs env admin access to the environment. It calls `GET /api/v1/carves/{env}/orphans?grace_seconds=<grace>`.
 * Only keys under the environment's prefix are scanned.
 * Objects newer than `--grace` seconds (default 3600, at most 604800) are skipped so uploads in progress aren't reported.
+* The pretty output lists the missing objects after the table. With other formats, use `-o json` to get them in `missing`.
 * With any carver other than S3 the API answers `409`.
 
 ```properties
 $ ./osctrl-cli carve orphans -h
 NAME:
-   osctrl-cli carve orphans - Report S3 carve objects with no matching metadata (API mode only)
+   osctrl-cli carve orphans - Report S3 carve objects with no matching metadata, and carves whose objects are missing (API mode only)
 
 USAGE:
    osctrl-cli carve orphans [options]

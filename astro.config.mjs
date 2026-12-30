@@ -114,6 +114,7 @@ export default defineConfig({
                 { slug: 'usage/osctrl-cli', label: 'Overview' },
                 'usage/osctrl-cli/alert',
                 'usage/osctrl-cli/audit-logs',
+                'usage/osctrl-cli/backup',
                 'usage/osctrl-cli/baseline',
                 'usage/osctrl-cli/carve',
                 'usage/osctrl-cli/check-api',

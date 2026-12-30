@@ -23,11 +23,15 @@ COMMANDS:
    remove-osquery-option   Remove an option for the osquery configuration
    add-new-pack            Add a new query pack to the osquery configuration
    add-local-pack          Add a new local query pack to the osquery configuration
+   import-pack             Add a query pack from an osquery pack file
+   export-pack             Print a query pack as an osquery pack file
    remove-pack             Remove query pack from the osquery configuration
    add-query-to-pack       Add a new query to the given query pack
    remove-query-from-pack  Remove query from the given query pack
    import-config           Import an osquery configuration file, replacing each section it has
    auto-archive            Show or set after how many days without a check-in the nodes of an environment are archived
+   schedule-status         Show how the scheduled and pack queries of an environment are doing on its hosts
+   schedule-results        Show the latest results the hosts of an environment sent for a scheduled or pack query
    config-history          List, show and restore earlier osquery configurations of an environment
    node-actions            Node enroll actions for an environment
    delete, d               Delete an existing TLS environment
@@ -215,6 +219,7 @@ OPTIONS:
    --interval int, -i int          Query interval in seconds (default: 0)
    --platform string, -p string    Restrict this query to a given platform
    --version string, -v string     Only run on osquery versions greater than or equal-to this version
+   --tags TAGS [ --tags TAGS ]     Only send it to hosts with any of these TAGS, separated by commas. Without this, a query that is replaced keeps its tags; empty is every host
    --help, -h                      show help
 
 GLOBAL OPTIONS:
@@ -376,6 +381,7 @@ OPTIONS:
    --platform string, -P string  Restrict this pack to a given platform
    --version string, -v string   Only run on osquery versions greater than or equal-to this version
    --shard int, -s int           Restrict this query to a percentage (1-100) of target hosts (default: 0)
+   --tags TAGS [ --tags TAGS ]   Only send it to hosts with any of these TAGS, separated by commas
    --help, -h                    show help
 
 GLOBAL OPTIONS:
@@ -563,6 +569,210 @@ GLOBAL OPTIONS:
    --version, -v                      Print version information
 ```
 
+## Import query pack
+
+Adds a pack from an osquery pack file, as published by osquery and others. The pack is named after the file unless `--pack` is given, and an existing pack is only replaced with `--replace`.
+
+```properties
+$ ./osctrl-cli environment import-pack -h
+NAME:
+   osctrl-cli environment import-pack - Add a query pack from an osquery pack file
+
+USAGE:
+   osctrl-cli environment import-pack [options]
+
+DESCRIPTION:
+   The file is JSON with a queries object. The comments and continued lines osquery allows in it are accepted, and not kept. In API mode the edit is read-modify-write: the CLI reads the whole section, changes it and writes the whole section back. It is not atomic: a change saved by someone else in between (for example in the UI) is overwritten. Scheduled and pack queries osquery may not be able to run are saved, with a warning on stderr; with --db only their SQL syntax is checked, not their tables and columns. With --db the edit cannot invalidate the shared Redis environment cache, so osctrl-api and osctrl-tls may keep serving the old environment for up to 5 minutes (60 while the database is degraded); API mode invalidates immediately.
+
+OPTIONS:
+   --name string, -n string  Environment name to be updated
+   --file string, -f string  osquery pack file to be imported
+   --pack string, -p string  Pack name (default: the file name without its extension)
+   --replace                 Replace the pack that already has this name
+   --help, -h                show help
+
+GLOBAL OPTIONS:
+   --db, -d                           Connect to local osctrl DB using YAML config file (required by db-only commands: settings add, settings delete). DB-mode environment edits do not invalidate the shared Redis environment cache: osctrl-api/osctrl-tls may serve the old environment for up to 5 minutes. Query and carve runs clear the osctrl-tls query dispatch cache only when the --db-file has a redis section; otherwise nodes may get them up to 2 minutes late [$DB_CONFIG]
+   --api, -a                          Connect to remote osctrl using JSON config file (the default; every command except settings add/delete also works with --db; ignored when --db is set) [$API_CONFIG]
+   --api-file FILE, -A FILE           Load API JSON configuration from FILE (default: "osctrl-api.json") [$API_CONFIG_FILE]
+   --api-url string, -U string        The URL for osctrl API to be used [$API_URL]
+   --api-token string, -T string      Token to authenticate with the osctrl API [$API_TOKEN]
+   --db-file FILE, -D FILE            Load DB YAML configuration from FILE [$DB_CONFIG_FILE]
+   --db-host string                   Backend host to be connected to (default: "127.0.0.1") [$DB_HOST]
+   --db-port int                      Backend port to be connected to (default: 5432) [$DB_PORT]
+   --db-name string                   Database name to be used in the backend (default: "osctrl") [$DB_NAME]
+   --db-user string                   Username to be used for the backend (default: "postgres") [$DB_USER]
+   --db-pass string                   Password to be used for the backend (default: "postgres") [$DB_PASS]
+   --db-max-idle-conns int            Maximum number of connections in the idle connection pool (default: 20) [$DB_MAX_IDLE_CONNS]
+   --db-max-open-conns int            Maximum number of open connections to the database (default: 100) [$DB_MAX_OPEN_CONNS]
+   --db-conn-max-lifetime int         Maximum amount of time a connection may be reused (default: 30) [$DB_CONN_MAX_LIFETIME]
+   --insecure, -i                     Allow insecure server connections when using SSL
+   --verbose, -V                      Increase output verbosity for debugging
+   --output-format string, -o string  Format to be used for data output (default: "pretty") [$OUTPUT_FORMAT]
+   --silent, -s                       Silent mode: suppress output and skip confirmation prompts
+   --version, -v                      Print version information
+```
+
+```bash
+osctrl-cli environment import-pack -n dev -f incident-response.conf
+```
+
+## Export query pack
+
+Prints a pack as an osquery pack file. It includes the pack's [target tags](#send-queries-only-to-tagged-hosts), if any. A pack that is only a path to a file on the hosts can't be exported.
+
+```properties
+$ ./osctrl-cli environment export-pack -h
+NAME:
+   osctrl-cli environment export-pack - Print a query pack as an osquery pack file
+
+USAGE:
+   osctrl-cli environment export-pack [options]
+
+OPTIONS:
+   --name string, -n string  Environment name
+   --pack string, -p string  Pack name
+   --help, -h                show help
+
+GLOBAL OPTIONS:
+   --db, -d                           Connect to local osctrl DB using YAML config file (required by db-only commands: settings add, settings delete). DB-mode environment edits do not invalidate the shared Redis environment cache: osctrl-api/osctrl-tls may serve the old environment for up to 5 minutes. Query and carve runs clear the osctrl-tls query dispatch cache only when the --db-file has a redis section; otherwise nodes may get them up to 2 minutes late [$DB_CONFIG]
+   --api, -a                          Connect to remote osctrl using JSON config file (the default; every command except settings add/delete also works with --db; ignored when --db is set) [$API_CONFIG]
+   --api-file FILE, -A FILE           Load API JSON configuration from FILE (default: "osctrl-api.json") [$API_CONFIG_FILE]
+   --api-url string, -U string        The URL for osctrl API to be used [$API_URL]
+   --api-token string, -T string      Token to authenticate with the osctrl API [$API_TOKEN]
+   --db-file FILE, -D FILE            Load DB YAML configuration from FILE [$DB_CONFIG_FILE]
+   --db-host string                   Backend host to be connected to (default: "127.0.0.1") [$DB_HOST]
+   --db-port int                      Backend port to be connected to (default: 5432) [$DB_PORT]
+   --db-name string                   Database name to be used in the backend (default: "osctrl") [$DB_NAME]
+   --db-user string                   Username to be used for the backend (default: "postgres") [$DB_USER]
+   --db-pass string                   Password to be used for the backend (default: "postgres") [$DB_PASS]
+   --db-max-idle-conns int            Maximum number of connections in the idle connection pool (default: 20) [$DB_MAX_IDLE_CONNS]
+   --db-max-open-conns int            Maximum number of open connections to the database (default: 100) [$DB_MAX_OPEN_CONNS]
+   --db-conn-max-lifetime int         Maximum amount of time a connection may be reused (default: 30) [$DB_CONN_MAX_LIFETIME]
+   --insecure, -i                     Allow insecure server connections when using SSL
+   --verbose, -V                      Increase output verbosity for debugging
+   --output-format string, -o string  Format to be used for data output (default: "pretty") [$OUTPUT_FORMAT]
+   --silent, -s                       Silent mode: suppress output and skip confirmation prompts
+   --version, -v                      Print version information
+```
+
+```bash
+osctrl-cli environment export-pack -n dev -p incident-response > incident-response.conf
+```
+
+## Send queries only to tagged hosts
+
+A scheduled query or a pack can be sent only to hosts with certain [tags](/usage/osctrl-cli/tag/). A host needs any one of them. Without tags, every host in the environment gets it. A query in a pack follows its pack.
+
+:::caution
+Upgrade every `osctrl-tls` to 0.7.3 before you set any tags. Older versions ignore them and send the query to every host.
+:::
+
+```bash
+osctrl-cli environment add-scheduled-query -n dev -Q nginx_conf -q "SELECT * FROM file WHERE path = '/etc/nginx/nginx.conf';" -i 3600 --tags web,proxy
+```
+
+* Adding a scheduled query again keeps its tags unless `--tags` is given. `--tags ""` sends it to every host.
+* The tags are stored in the `osctrl_tags` key of the query or pack, a list of tag names. History, import and export include it. Any other key that starts with `osctrl_`, or `osctrl_tags` on a query inside a pack, is refused on save.
+* `osctrl-tls` applies the tags every time a host fetches its configuration, after its [per-node override](/usage/node-overrides/), and removes the key, so hosts never see tag names. A tag change reaches the host on its next fetch.
+* A tag that doesn't exist matches no host, so deleting a tag stops the queries that were only for it.
+* If the tags of a host can't be read, the fetch fails with a 500 and osquery keeps the configuration it has.
+
+## Schedule status
+
+Shows how each scheduled and pack query is doing: how many hosts can run it, how many sent results and when the last one came, and how many logged an error running it, with the latest error. Needs env admin access.
+
+```properties
+$ ./osctrl-cli environment schedule-status -h
+NAME:
+   osctrl-cli environment schedule-status - Show how the scheduled and pack queries of an environment are doing on its hosts
+
+USAGE:
+   osctrl-cli environment schedule-status [options]
+
+DESCRIPTION:
+   For each query: how many hosts can run it, how many sent results, and how many logged an error running it. A query that is not a snapshot sends results only when something changed, so hosts without any are not a problem by themselves. This reads the logs in the database, not those sent to another destination.
+
+OPTIONS:
+   --name string, -n string  Environment name or UUID
+   --hours int               Hours to look back (1 to 168) (default: 24)
+   --help, -h                show help
+
+GLOBAL OPTIONS:
+   --db, -d                           Connect to local osctrl DB using YAML config file (required by db-only commands: settings add, settings delete). DB-mode environment edits do not invalidate the shared Redis environment cache: osctrl-api/osctrl-tls may serve the old environment for up to 5 minutes. Query and carve runs clear the osctrl-tls query dispatch cache only when the --db-file has a redis section; otherwise nodes may get them up to 2 minutes late [$DB_CONFIG]
+   --api, -a                          Connect to remote osctrl using JSON config file (the default; every command except settings add/delete also works with --db; ignored when --db is set) [$API_CONFIG]
+   --api-file FILE, -A FILE           Load API JSON configuration from FILE (default: "osctrl-api.json") [$API_CONFIG_FILE]
+   --api-url string, -U string        The URL for osctrl API to be used [$API_URL]
+   --api-token string, -T string      Token to authenticate with the osctrl API [$API_TOKEN]
+   --db-file FILE, -D FILE            Load DB YAML configuration from FILE [$DB_CONFIG_FILE]
+   --db-host string                   Backend host to be connected to (default: "127.0.0.1") [$DB_HOST]
+   --db-port int                      Backend port to be connected to (default: 5432) [$DB_PORT]
+   --db-name string                   Database name to be used in the backend (default: "osctrl") [$DB_NAME]
+   --db-user string                   Username to be used for the backend (default: "postgres") [$DB_USER]
+   --db-pass string                   Password to be used for the backend (default: "postgres") [$DB_PASS]
+   --db-max-idle-conns int            Maximum number of connections in the idle connection pool (default: 20) [$DB_MAX_IDLE_CONNS]
+   --db-max-open-conns int            Maximum number of open connections to the database (default: 100) [$DB_MAX_OPEN_CONNS]
+   --db-conn-max-lifetime int         Maximum amount of time a connection may be reused (default: 30) [$DB_CONN_MAX_LIFETIME]
+   --insecure, -i                     Allow insecure server connections when using SSL
+   --verbose, -V                      Increase output verbosity for debugging
+   --output-format string, -o string  Format to be used for data output (default: "pretty") [$OUTPUT_FORMAT]
+   --silent, -s                       Silent mode: suppress output and skip confirmation prompts
+   --version, -v                      Print version information
+```
+
+* It reads the logs in the database, so it needs the `db` [logger](/configuration/#logger-configuration) or a database log sink, and goes back no further than [`log_retention_days`](/configuration/#data-retention).
+* Only hosts seen in the period count, and of those, the ones whose tags, platform and osquery version match the query. Per-node overrides, discovery queries and packs that are files on the hosts are not taken into account.
+* `Share` is the percentage of hosts the query is set to run on (`shard`).
+
+## Schedule results
+
+Shows the results of one scheduled or pack query across all hosts, newest first. It has the same needs and limits as [schedule-status](#schedule-status), and only shows queries that are in the current configuration.
+
+```properties
+$ ./osctrl-cli environment schedule-results -h
+NAME:
+   osctrl-cli environment schedule-results - Show the latest results the hosts of an environment sent for a scheduled or pack query
+
+USAGE:
+   osctrl-cli environment schedule-results [options]
+
+DESCRIPTION:
+   Newest first, with at most 20 rows of each result. This reads the logs in the database, not those sent to another destination.
+
+OPTIONS:
+   --name string, -n string   Environment name or UUID
+   --query string, -q string  Name of the scheduled query
+   --pack string              Name of its pack, for a pack query
+   --hours int                Hours to look back (1 to 168) (default: 24)
+   --limit int                Number of results (1 to 100) (default: 20)
+   --help, -h                 show help
+
+GLOBAL OPTIONS:
+   --db, -d                           Connect to local osctrl DB using YAML config file (required by db-only commands: settings add, settings delete). DB-mode environment edits do not invalidate the shared Redis environment cache: osctrl-api/osctrl-tls may serve the old environment for up to 5 minutes. Query and carve runs clear the osctrl-tls query dispatch cache only when the --db-file has a redis section; otherwise nodes may get them up to 2 minutes late [$DB_CONFIG]
+   --api, -a                          Connect to remote osctrl using JSON config file (the default; every command except settings add/delete also works with --db; ignored when --db is set) [$API_CONFIG]
+   --api-file FILE, -A FILE           Load API JSON configuration from FILE (default: "osctrl-api.json") [$API_CONFIG_FILE]
+   --api-url string, -U string        The URL for osctrl API to be used [$API_URL]
+   --api-token string, -T string      Token to authenticate with the osctrl API [$API_TOKEN]
+   --db-file FILE, -D FILE            Load DB YAML configuration from FILE [$DB_CONFIG_FILE]
+   --db-host string                   Backend host to be connected to (default: "127.0.0.1") [$DB_HOST]
+   --db-port int                      Backend port to be connected to (default: 5432) [$DB_PORT]
+   --db-name string                   Database name to be used in the backend (default: "osctrl") [$DB_NAME]
+   --db-user string                   Username to be used for the backend (default: "postgres") [$DB_USER]
+   --db-pass string                   Password to be used for the backend (default: "postgres") [$DB_PASS]
+   --db-max-idle-conns int            Maximum number of connections in the idle connection pool (default: 20) [$DB_MAX_IDLE_CONNS]
+   --db-max-open-conns int            Maximum number of open connections to the database (default: 100) [$DB_MAX_OPEN_CONNS]
+   --db-conn-max-lifetime int         Maximum amount of time a connection may be reused (default: 30) [$DB_CONN_MAX_LIFETIME]
+   --insecure, -i                     Allow insecure server connections when using SSL
+   --verbose, -V                      Increase output verbosity for debugging
+   --output-format string, -o string  Format to be used for data output (default: "pretty") [$OUTPUT_FORMAT]
+   --silent, -s                       Silent mode: suppress output and skip confirmation prompts
+   --version, -v                      Print version information
+```
+
+```bash
+osctrl-cli environment schedule-results -n dev --pack incident-response -q logged_in_users --hours 48
+```
+
 ## Import osquery configuration
 
 Loads an existing osquery configuration file into an environment. Each section in the file replaces the stored one; sections it doesn't have are left as they are. The whole file is validated first, so nothing is changed if any part is rejected.
@@ -624,7 +834,7 @@ USAGE:
    osctrl-cli environment auto-archive [options]
 
 DESCRIPTION:
-   osctrl-api archives stale nodes every hour. An archived node is deleted, and enrolls as a new one if it comes back. Nothing is archived while no node of the environment checked in during the last day.
+   osctrl-api archives stale nodes every hour. An archived node is deleted. If it comes back, it enrolls again and gets its tags and history back. Nothing is archived while no node of the environment checked in during the last day.
 
 OPTIONS:
    --name string, -n string  Environment name or UUID
@@ -663,7 +873,7 @@ osctrl-cli environment auto-archive -n dev --days 0   # turn it off
 ```
 
 * osctrl-api checks every hour and archives nodes the way a manual delete does: it keeps a copy in the archive table, deletes the node, revokes its key and removes its overrides. Each one gets an audit log entry.
-* A host that comes back enrolls as a new node.
+* A host that comes back enrolls again and [gets its tags and history back](/usage/osctrl-cli/node/#hosts-that-come-back).
 * A node that enrolled within the limit is kept, and so is one that still counts as active under the environment's inactive-hours threshold.
 * Nothing is archived while no node of the environment has checked in during the last day, since an outage makes every node look stale. The policy then shows as paused.
 

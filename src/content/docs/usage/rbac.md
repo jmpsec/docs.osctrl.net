@@ -42,7 +42,12 @@ An on-demand query whose SQL mentions the `carves` table needs the **full** carv
 
 The tier decides which nodes a query or carve is sent to, and which nodes the user sees in node lists, node detail, posture and query results (JSON and CSV, from the DB and S3 log readers). A node outside the caller's tier returns the same 404 as a node that doesn't exist, and naming one explicitly as a target creates nothing. A query that spans environments is judged against the caller's **lowest** tier among them.
 
-Only env admins can see or restore an environment's [configuration history](/usage/osctrl-cli/environment/#configuration-history) and set its [auto-archive](/usage/osctrl-cli/environment/#auto-archive) policy.
+Some actions need env admin access, whatever the tier:
+
+* Seeing or restoring the [configuration history](/usage/osctrl-cli/environment/#configuration-history).
+* Setting the [auto-archive](/usage/osctrl-cli/environment/#auto-archive) policy, and [archiving many nodes](/usage/osctrl-cli/node/#archive-nodes) at once.
+* Reading the [status](/usage/osctrl-cli/environment/#schedule-status) and [results](/usage/osctrl-cli/environment/#schedule-results) of scheduled queries, which cover every node of the environment.
+* Saving or deleting shared [node views](/components/osctrl-frontend/#saved-views). Anyone who can list the environment's nodes can use them and save their own. A view holds filters and no nodes, so everyone who opens it sees only the nodes they can reach.
 
 Set tiers with `osctrl-cli user change-permissions` / `reset-permissions` (`--query-tier`, `--carve-tier`, `--scope-tags`), from the **Users** page, or with `query_tier`, `carve_tier` and `scope_tags` on `POST /api/v1/users/{username}/permissions`. The legacy on/off flags still work: on grants standard (or keeps the current tier) and off sets none.
 
@@ -50,7 +55,7 @@ Scope tags must belong to that environment and can't be sensitive. Deleting a ta
 
 ## Sensitive nodes
 
-A tag marked **sensitive** makes every node carrying it reachable only at the full tier: domain controllers, key-management hosts, executive laptops. A node stops being sensitive as soon as the tag is removed from it or deleted.
+A tag marked **sensitive** makes every node carrying it reachable only at the full tier: domain controllers, key-management hosts, executive laptops. A node stops being sensitive as soon as the tag is removed from it or deleted. An archived node that [enrolls again](/usage/osctrl-cli/node/#hosts-that-come-back) keeps the tag.
 
 Env admins set the flag on the **Tags** page, with `osctrl-cli tag add|edit --sensitive`, or with `"sensitive": true` on the tag API. Marking a tag sensitive removes it from every scope grant and cancels pending queries and carves from users who can no longer reach those nodes.
 

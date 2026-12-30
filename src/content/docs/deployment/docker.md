@@ -73,7 +73,7 @@ For production deployments, prefer the [Linux packages](/deployment/packages/) o
 
 ## Staging (published release)
 
-`docker-compose-staging.yml` runs the four published Docker Hub images (`osctrl-tls`, `osctrl-api`, `osctrl-cli`, `osctrl-frontend`) instead of building from source. Use a release that publishes all four, such as `0.7.2`.
+`docker-compose-staging.yml` runs the four published Docker Hub images (`osctrl-tls`, `osctrl-api`, `osctrl-cli`, `osctrl-frontend`) instead of building from source. Use a release that publishes all four, such as `0.7.3`.
 
 ```bash
 cp .env.staging.example .env.staging
@@ -102,7 +102,7 @@ make docker_staging_down    # stop, keep volumes
 make docker_staging_check   # deployment contract tests, no daemon needed
 ```
 
-To change release, back up the database, edit `OSCTRL_VERSION` and run `make docker_staging`. Startup migrates the schema, so going back to an older tag is not a rollback; restore a backup instead. Don't use `docker_dev_clean` while keeping staging data: it matches every osctrl image and volume.
+To change release, [back up the database](/usage/osctrl-cli/backup/), edit `OSCTRL_VERSION` and run `make docker_staging`. Startup migrates the schema, so going back to an older tag is not a rollback; restore a backup instead. Don't use `docker_dev_clean` while keeping staging data: it matches every osctrl image and volume.
 
 ## Packages (published Linux packages)
 

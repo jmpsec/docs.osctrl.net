@@ -16,6 +16,8 @@ An environment's osquery configuration and flags apply to every node in it. A **
 - Options that control how osquery talks to osctrl are refused, since changing them could cut the host off with no way to undo it from osctrl.
 - The `GET` response shows the environment configuration, the override and the configuration the node is actually served.
 
+Scheduled queries and packs that are [only for certain tags](/usage/osctrl-cli/environment/#send-queries-only-to-tagged-hosts) are left out after the merge, so an override can change the tags of a query for one node.
+
 ## Flags override
 
 `GET`, `PUT` and `DELETE` on `/api/v1/nodes/{env}/node/{uuid}/flags`. The override is one osquery flag per line; blank lines and `#` comments are ignored.
@@ -27,4 +29,4 @@ An environment's osquery configuration and flags apply to every node in it. A **
 
 ## Deleting a node
 
-`osctrl-cli node delete` also removes the node's configuration and flags overrides, osctrld status and extension assignments.
+Deleting or archiving a node also removes its configuration and flags overrides, osctrld status, osquery pin and extension assignments. They don't come back if the host [enrolls again](/usage/osctrl-cli/node/#hosts-that-come-back).

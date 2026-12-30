@@ -25,8 +25,10 @@ It also exposes two newer operator-facing surfaces when enabled:
 * `/api/v1/mcp` hosts the authenticated MCP endpoint when `mcp.enabled` is true, using the caller's normal token, permissions and audit trail.
 
 * `/api/v1/environments/config-versions/{env}` lists, shows and restores earlier versions of an environment's osquery configuration, and `/api/v1/environments/auto-archive/{env}` reads and sets its auto-archive policy. Both need env admin.
+* `/api/v1/environments/schedule-status/{env}` shows how the scheduled and pack queries are doing on the hosts, and `/api/v1/environments/schedule-results/{env}` lists the results of one of them. Both read the logs in the database and need env admin. See [schedule-status](/usage/osctrl-cli/environment/#schedule-status).
+* `/api/v1/nodes/{env}/archive` archives up to 500 nodes in one request, with an optional preview, and `/api/v1/nodes/{env}/views` holds the [saved views](/components/osctrl-frontend/#saved-views) of the node list.
 * `/api/v1/group-mappings` maps [IdP groups to roles and environment permissions](/usage/auth-providers/#access-from-idp-groups).
-* `/api/v1/carves/{env}/orphans` reports S3 carve objects that no carve references (report-only; see [osctrl-cli carve orphans](/usage/osctrl-cli/carve/#carve-orphans)).
+* `/api/v1/carves/{env}/orphans` reports S3 carve objects that no carve references, and referenced objects that S3 no longer has (report-only; see [osctrl-cli carve orphans](/usage/osctrl-cli/carve/#carve-orphans)).
 
 Access to every route is checked against the caller's [roles and per-environment tiers](/usage/rbac/).
 

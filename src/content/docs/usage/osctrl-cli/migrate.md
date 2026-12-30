@@ -45,7 +45,7 @@ GLOBAL OPTIONS:
 * It applies every registered migration, including the tables of features that are disabled (alerts, posture, vulnerabilities, baselines, Santa, health). A service only creates the tables of the features it has enabled.
 * Runs take a database lock (a PostgreSQL advisory lock, or `GET_LOCK` on MySQL; none on SQLite), so the CLI and several service replicas can start at once. A run that can't get the lock within 60 seconds fails.
 * A migration whose recorded fingerprint differs from the binary's fails with `changed after it was applied; add a new migration version`.
-* `--down` reverts only the most recently applied migration, and only if it defines a reverse step. The table-creation migrations have none, so on a 0.7.2 database `--down` fails with `has no Down function`. It is not a downgrade path: restore a database backup to go back to an older release.
+* `--down` reverts only the most recently applied migration, and only if it defines a reverse step. The table-creation migrations have none, so on a 0.7.3 database `--down` fails with `has no Down function`. It is not a downgrade path: [restore a backup](/usage/osctrl-cli/backup/) to go back to an older release.
 
 ```shell
 $ ./osctrl-cli --db -D db.yml migrate

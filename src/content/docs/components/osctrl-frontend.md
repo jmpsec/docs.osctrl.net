@@ -50,13 +50,38 @@ The dashboard summarizes the environments you can access. These panels cover the
 
 Drag a column border to resize it, or focus the border and use the arrow keys. Double-click the border or press Enter to reset all columns. Widths are saved in the browser.
 
+### Saved views
+
+**Save view** keeps the current filters, search, sort order and page size under a name, for the environment you are in. Your views are private. Environment admins can tick **Share with everyone who can see this environment**, and are the only ones who can replace or delete a shared view. Saving with a name that is already taken replaces that view.
+
+A view holds no nodes: opening it runs the list with your own access. There can be up to 100 shared views per environment, and 100 private ones per user.
+
+### Archive many nodes
+
+Environment admins can select nodes and press **Archive…**. A preview lists each node and warns about the ones that are still active, since they will enroll again. Nothing changes until you confirm, and any node that could not be archived is listed afterwards. The same is available with [`osctrl-cli node archive`](/usage/osctrl-cli/node/#archive-nodes).
+
 ## Environment inactivity
 
 Each environment config page can override the inactive-node threshold used by node filters, health, dashboard counts and inactive-node alerts. The default is inherited from the global `api/inactive_hours` setting, and the **Use global default** action removes the environment override.
 
 ## Auto-archive
 
-Environment admins can turn on **Auto-archive** in the **Settings** tab of the environment config page, to archive nodes after 7 to 3650 days without a check-in. It is off by default. Before saving, it shows how many nodes would be archived within the hour. An archived node is removed from osctrl, and enrolls as a new node if it comes back. See [auto-archive](/usage/osctrl-cli/environment/#auto-archive) for which nodes are kept.
+Environment admins can turn on **Auto-archive** in the **Settings** tab of the environment config page, to archive nodes after 7 to 3650 days without a check-in. It is off by default. Before saving, it shows how many nodes would be archived within the hour. An archived node is removed from osctrl. If it comes back, it enrolls again and [gets its tags and history back](/usage/osctrl-cli/node/#hosts-that-come-back). See [auto-archive](/usage/osctrl-cli/environment/#auto-archive) for which nodes are kept.
+
+## Schedule and packs
+
+The **Schedule** and **Packs** tabs of the environment config page open as forms, where you can add, edit and remove scheduled queries and packs without writing JSON. **Edit as JSON** switches to the editor. Both change the same unsaved text, which is saved with the same button, and the forms keep the keys they don't show.
+
+* A query has its SQL, interval, result type (changes or snapshot), platforms, minimum osquery version and percentage of hosts.
+* **Only hosts tagged** limits a scheduled query or a pack to hosts with any of the ticked tags. Upgrade every `osctrl-tls` to 0.7.3 before using it. See [send queries only to tagged hosts](/usage/osctrl-cli/environment/#send-queries-only-to-tagged-hosts).
+* **Import pack** reads an osquery pack file, and **Export** downloads a pack as one.
+* Pack discovery queries are edited as JSON.
+
+## Query status
+
+The **Query status** tab of the environment config page shows environment admins how each scheduled and pack query did over the last 24 hours or 7 days: how many hosts reported out of those that can run it, when the last result came, and which error hosts hit. **View** opens the results across all hosts, newest first, with up to 20 rows of each.
+
+Queries that are not snapshots send results only when something changed, so a host without results may be fine. The tab reads the logs in the database and stays empty when logs go only to another destination. See [schedule-status](/usage/osctrl-cli/environment/#schedule-status) for what is counted.
 
 ## Configuration history
 

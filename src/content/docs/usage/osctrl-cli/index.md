@@ -31,6 +31,8 @@ COMMANDS:
    check-api                          Checks API token
    check-db                           Checks DB connection
    migrate                            Apply all pending database migrations (with --db)
+   backup                             Copy the database, and carves in S3, to a file (with --db). The file holds every secret of osctrl
+   restore                            Put a backup into a database without osctrl data (with --db)
    environment, env                   Commands for TLS environment
    login                              Login into API and generate JSON config file with token
    node                               Commands for nodes

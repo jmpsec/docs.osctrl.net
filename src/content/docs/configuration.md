@@ -176,7 +176,7 @@ db:
     maxOpenConns: 0
 ```
 
-Release binaries and Docker images up to 0.7.2 can't open a SQLite database, because they are built without cgo and the SQLite driver needed it. Later builds use a driver that works without cgo, and existing database files keep working.
+Release binaries and Docker images up to 0.7.2 can't open a SQLite database, because they are built without cgo and the SQLite driver needed it. Since 0.7.3 they use a driver that works without cgo, and existing database files keep working.
 
 ##### Read replica
 
@@ -213,7 +213,7 @@ Both services apply versioned database migrations at startup, before Redis and t
 * A migration failure stops the service; it doesn't start against a partly migrated schema.
 * Replicas starting together are serialized by a database lock (PostgreSQL advisory lock or MySQL `GET_LOCK`; SQLite takes none).
 * Feature tables (alerts, posture, vulnerabilities, baselines, Santa, health) are only created when that feature is enabled on the service. `osctrl-cli migrate` applies all of them; see [osctrl-cli migrate](/usage/osctrl-cli/migrate/).
-* An existing database is baselined on the first start of 0.7.1 or later: the table-creation migrations run once (they are idempotent) and get recorded. These steps can't be reverted, so going back to an older release means restoring a backup.
+* An existing database is baselined on the first start of 0.7.1 or later: the table-creation migrations run once (they are idempotent) and get recorded. These steps can't be reverted, so going back to an older release means [restoring a backup](/usage/osctrl-cli/backup/).
 
 #### Redis Configuration
 
@@ -388,7 +388,12 @@ carver:
 
 * `db` - Store carved files in the database
 * `s3` - Upload carved files to AWS S3
+
 The `local` carver was never implemented and is now rejected at startup; use `db` or `s3`.
+
+**S3 permissions**: the credentials need `s3:GetObject` and `s3:PutObject`, plus `s3:AbortMultipartUpload` so a failed join leaves no parts in the bucket. [Carve retention](#data-retention) needs `s3:DeleteObject`. [`osctrl-cli carve orphans`](/usage/osctrl-cli/carve/#carve-orphans) and [backups](/usage/osctrl-cli/backup/#carves-in-s3) also need `s3:ListBucket`.
+
+**Block size**: osctrl keeps one object per block and joins them for the download. S3 joins blocks of 5 MiB (5,242,880 bytes) or more by itself, and osctrl downloads smaller ones and uploads them again. Since 0.7.3 osctrl sets `--carver_block_size` to 5,242,880, in new environments and when the flags are regenerated. Up to 0.7.2 it was 5,120,000, and downloading an S3 carve of more than one block failed with `error archiving carve`. Those carves can be downloaded after upgrading. Parts left in the bucket by the failed downloads are not removed; an S3 lifecycle rule for incomplete multipart uploads clears them.
 
 #### TLS Configuration
 
@@ -576,7 +581,8 @@ Retention is set with database settings, not YAML. Each service seeds its values
 * osctrl-tls prunes logs and osctrl-api prunes everything else, once at startup and then every 24 hours.
 * `log_retention_days` can also be set per environment; an environment value wins over the global one. The others are global.
 * Active, pending or in-progress rows are never pruned. Deletes are idempotent, so several replicas running the same sweep is harmless.
-* Carve storage is deleted before its rows; if storage deletion fails the rows stay and the next sweep retries. Local DB-carver archives can only be removed by a replica that sees the archive path, so use the S3 carver with several API replicas. `osctrl-cli carve orphans` reports S3 objects nothing references; see [osctrl-cli carve](/usage/osctrl-cli/carve/#carve-orphans).
+* Carve storage is deleted before its rows; if storage deletion fails the rows stay and the next sweep retries. Local DB-carver archives can only be removed by a replica that sees the archive path, so use the S3 carver with several API replicas. `osctrl-cli carve orphans` reports S3 objects nothing references, and referenced ones that are missing; see [osctrl-cli carve](/usage/osctrl-cli/carve/#carve-orphans).
+* [Schedule status](/usage/osctrl-cli/environment/#schedule-status) reads the stored logs, so `log_retention_days` limits how far back it can look.
 * Keep `query_metadata_retention_days` at least as long as `log_retention_days`, or a query can disappear while its results are still stored.
 * Counts are logged per sweep; osctrl-api also exports `osctrl_api_retention_pruned_total{class}` when metrics are enabled.
 
